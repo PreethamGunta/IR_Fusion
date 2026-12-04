@@ -29,9 +29,10 @@ GPU fields must be re-confirmed **inside** the first allocation
 
 | Field | Value |
 |---|---|
-| Chain job id | **NONE — not submitted** |
-| Link | — |
-| State | `queue_n1.yaml` and `chain.sbatch` ready; launch deliberately paused |
+| Chain job id | **10731** (tmux `nqa`, node `ub`) |
+| Link | 0 |
+| State | RUNNING since 2026-12-04T21:42Z; 24 h, 1 GPU, 16 CPU, 64 GB, `MAX_LINKS=60` |
+| Monitor | `tmux attach -t nqa` (tails `logs/slurm/nqa_10731.out`) |
 
 Do not start a second chain while `squeue -u $USER -h -n nqa` is non-empty.
 Stop only with `logs/chain/PAUSE`; never `scancel` an allocation.
@@ -44,16 +45,60 @@ measured. The runner rewrites this table after every item.
 <!-- QUEUE:START -->
 | id | prio | status | est A100-h | est node-h | actual h | run dir |
 |---|---:|---|---:|---:|---:|---|
-| P0a_pytest | 0 | ready | 0.1 | — | — | — |
-| P0a_timing | 0 | ready | 0.5 | — | — | runs/timing_e00 |
-| P1a_e00fix_s0..2 | 2 | ready | 12 | — | — | runs/e00fix_s* |
-| P1b_dualir_e14_s0 | 3 | ready | 8 | — | — | runs/dualir_e14_s0 |
-| P5_yolo12m_ir_s0 | 4 | ready | 12 | — | — | runs/yolo12m_ir_s0 |
-| P6_e14_rgbdrop_s0 | 5 | ready | 9 | — | — | runs/e14_rgbdrop_s0 |
-| P7_yolo26s_ir_s0 | 6 | ready | 5 | — | — | runs/yolo26s_ir_s0 |
-| P3/P4 evaluations | 1/7 | ready | 0.2–1.5 each | — | — | results/eval |
-| P9_similarity / P9_spectral | 9 | ready | 4 / 6 | — | — | results |
-| P8/P10/P11/P14 | 20+ | blocked | — | — | — | — |
+| P0a_preflight | 0 | done | 0.2 |  |  |  |
+| P0a_pytest | 0 | done | 0.1 |  | 0.03 |  |
+| P0a_timing | 0 | ready | 0.5 |  |  | {exp}/runs/timing_e00 |
+| P0a_timing_report | 1 | blocked | 0.1 |  |  |  |
+| P2_characterise | 1 | ready | 0.5 |  |  |  |
+| P3_harness_gate | 1 | done | 0.1 |  |  |  |
+| P3_lock_e00 | 1 | done | 0.1 |  |  |  |
+| P3_repro_paired | 1 | done | 0.2 |  |  |  |
+| P3_repro_test | 1 | done | 0.3 |  |  |  |
+| P3_repro_val | 1 | done | 0.2 |  |  |  |
+| P0b_freeze | 2 | ready | 0.1 |  |  |  |
+| P1a_e00fix_s0 | 2 | blocked | 4 |  |  | {exp}/runs/e00fix_s0 |
+| P1a_e00fix_s1 | 2 | blocked | 4 |  |  | {exp}/runs/e00fix_s1 |
+| P1a_e00fix_s2 | 2 | blocked | 4 |  |  | {exp}/runs/e00fix_s2 |
+| P2_severity_tables | 2 | ready | 0.5 |  |  |  |
+| P1b_dualir_e14_s0 | 3 | blocked | 8 |  |  | {exp}/runs/dualir_e14_s0 |
+| P2_lock_params | 3 | blocked | 0.1 |  |  |  |
+| P5_yolo12m_ir_s0 | 4 | blocked | 12 |  |  | {exp}/runs/yolo12m_ir_s0 |
+| P6_e14_rgbdrop_s0 | 5 | blocked | 9 |  |  | {exp}/runs/e14_rgbdrop_s0 |
+| P7_yolo26s_ir_s0 | 6 | blocked | 5 |  |  | {exp}/runs/yolo26s_ir_s0 |
+| P7_yolo26s_ir_s1 | 6 | blocked | 5 |  |  | {exp}/runs/yolo26s_ir_s1 |
+| P7_yolo26s_ir_s2 | 6 | blocked | 5 |  |  | {exp}/runs/yolo26s_ir_s2 |
+| P4_e00_val_full | 7 | ready | 1.5 |  |  |  |
+| P4_e10_val_full | 7 | ready | 1.5 |  |  |  |
+| P4_e14_val_full | 7 | ready | 1.5 |  |  |  |
+| P4_e30_val_full | 7 | ready | 1.5 |  |  |  |
+| P4_g0_gate | 7 | blocked | 0.1 |  |  |  |
+| P4_dualir_val_full | 8 | blocked | 1.5 |  |  |  |
+| P4_e00fix_s0_val_full | 8 | blocked | 1.5 |  |  |  |
+| P4_e00fix_s1_val_full | 8 | blocked | 1.5 |  |  |  |
+| P4_e00fix_s2_val_full | 8 | blocked | 1.5 |  |  |  |
+| P4_paired_core | 8 | ready | 3 |  |  |  |
+| P2_s2_leakage | 9 | blocked | 1 |  |  |  |
+| P6_regret_rgbdrop | 9 | blocked | 2 |  |  |  |
+| P9_similarity | 9 | ready | 4 |  |  |  |
+| P9_spectral | 9 | ready | 6 |  |  |  |
+| P1a_handoff_s0 | 10 | blocked | 0.1 |  |  |  |
+| P1a_handoff_s1 | 10 | blocked | 0.1 |  |  |  |
+| P1a_handoff_s2 | 10 | blocked | 0.1 |  |  |  |
+| P1b_handoff_dualir | 10 | blocked | 0.1 |  |  |  |
+| A6_headroom | 12 | blocked | 14 |  |  |  |
+| P8_uniri_split | 20 | done | 0.1 |  |  |  |
+| P8_uniri_student | 21 | blocked | 5 |  |  |  |
+| P10_dvc | 22 | done | 0.1 |  |  |  |
+| P11_loso | 23 | blocked | 32 |  |  |  |
+| A2_placebo | 25 | blocked | 8 |  |  |  |
+| A4_baselines | 25 | blocked | 12 |  |  |  |
+| P15_trt_fp16 | 25 | blocked | 1 |  |  |  |
+| P12_augset | 26 | blocked | 27 |  |  |  |
+| P13_baselines | 26 | blocked | 8 |  |  |  |
+| P16_sim2real | 26 | blocked | 25 |  |  |  |
+| P17_flir3 | 27 | blocked | 14 |  |  |  |
+| P18_model_zoo | 27 | blocked | 40 |  |  |  |
+| P14_locked_test | 30 | ready | 80 |  |  |  |
 <!-- QUEUE:END -->
 
 ### Smoke job 10729 (2026-12-04, `qsm`, 2 h, finished in ~20 min)
@@ -114,10 +159,14 @@ All are **PROVISIONAL** until re-scored through the ThermalChain harness.
 4. **INT8 corrupted calibration.** Clean calibration is implemented; the
    corrupted-set ablation needs a custom TensorRT calibrator and is not silently
    substituted. Ask before adding it.
-5. **Stray smoke artifacts.** `experiments/09_graph_fusion/experiments/11_...`
+5. **Legacy test cwd.** `test_close_mosaic_is_noop` failed only because pytest
+   ran from the repo root while the test uses relative `configs/...` paths. It
+   is not a model regression; the queue now runs the 09 and 10 suites from their
+   own directories with `PYTHONPATH=src`.
+6. **Stray smoke artifacts.** `experiments/09_graph_fusion/experiments/11_...`
    (88 MB) was created by the relative-path smoke bug. It is untracked and not
    used. Ask before deleting.
-6. **Jetson latency** is not available; C4 numbers will be RTX 6000 Ada unless
+7. **Jetson latency** is not available; C4 numbers will be RTX 6000 Ada unless
    the user provides access.
 
 ## 7. Hand-off log (`$HANDOFF/node1/`)

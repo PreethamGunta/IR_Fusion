@@ -8,7 +8,7 @@ items:
     est_a100_h: 0.1
     requires: ["{exp}/results/preflight.json"]
     done: "{exp}/logs/day0_tests_done"
-    cmd: ["bash", "-lc", "set -e; $PY -m pytest {exp}/tests -q || exit 4; PYTHONPATH={repo}/experiments/09_graph_fusion/src:{repo}/experiments/10_ir_distillation/src $PY -m pytest experiments/09_graph_fusion/tests experiments/10_ir_distillation/tests -q > {exp}/logs/day0_legacy_pytest.log 2>&1 || echo 'legacy suite failures recorded in logs/day0_legacy_pytest.log'; touch {exp}/logs/day0_tests_done"]
+    cmd: ["bash", "-lc", "set -e; $PY -m pytest {exp}/tests -q || exit 4; (cd {repo}/experiments/09_graph_fusion && PYTHONPATH=src $PY -m pytest tests -q) > {exp}/logs/day0_legacy_pytest.log 2>&1 || echo 'legacy 09 failures recorded'; (cd {repo}/experiments/10_ir_distillation && PYTHONPATH=src $PY -m pytest tests -q) >> {exp}/logs/day0_legacy_pytest.log 2>&1 || echo 'legacy 10 failures recorded'; touch {exp}/logs/day0_tests_done"]
 
   - id: P0a_timing
     prio: 0
