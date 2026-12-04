@@ -275,7 +275,8 @@ def main() -> None:
     if resume:
         kw["resume"] = True
 
-    gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+    gpu = (torch.cuda.get_device_name(0)
+           if (torch.cuda.is_available() and str(args.device) != "cpu") else "cpu")
     r = paths.r_factor()
     t0 = time.time()
     print(f"[train_student] {'RESUME' if resume else 'START'} {name} "

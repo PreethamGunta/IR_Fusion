@@ -72,20 +72,35 @@ It must end with `READY: all smoke checks passed`. It runs the unit tests, a
 real 1-epoch `gt` and 1-epoch KD arm `b` on 24 frames at imgsz 128 on CPU,
 checks `ref_meta.json`/`DONE`/`kd_log.csv`/stock `best.pt`, the resume
 short-circuit, the 9-channel fused-teacher path, a queue dry-run and
-machine-path hygiene. The chain then runs two GPU smokes (`gt`+`b`, then the
-9-channel `c`) and records `t_kd` from the latter before any long run.
+machine-path hygiene. It sets `CUDA_VISIBLE_DEVICES=""`, so it never touches a
+GPU (safe next to a running job or a non-srun GPU-process daemon). The chain
+then runs two GPU smokes (`gt`+`b`, then the 9-channel `c`) and records `t_kd`
+from the latter before any long run.
 
 ## 5. Start the chain
 
 **Inside your existing salloc/tmux allocation (recommended):**
 
 ```bash
+echo $SLURM_JOB_ID          # must print an id in the pane that owns the salloc
 bash experiments/12_degraded_ir_distill/scripts/run_chain_in_alloc.sh
 ```
 
-It derives `JOB_END_EPOCH` from the allocation's `EndTime`, then runs the
-standard chain; the chain resubmits a successor `sbatch` job (`afterany:<this
-job>`) for the next 24 h link.
+The wrapper **re-executes itself under `srun --jobid=<allocation>`** (with
+`--gres=gpu:1`), so every training process is inside an srun step. This is
+required on sites whose daemon kills GPU processes started directly from the
+allocation shell. It derives `JOB_END_EPOCH` from the allocation's `EndTime`,
+then runs the standard chain; the chain resubmits a successor `sbatch` job
+(`afterany:<this job>`) for the next 24 h link.
+
+If your site rejects step-level GRES, override the step arguments:
+
+```bash
+SRUN_ARGS="--ntasks=1 --cpus-per-task=16" \
+  bash experiments/12_degraded_ir_distill/scripts/run_chain_in_alloc.sh
+```
+
+Do **not** run `chain.sbatch` directly in the allocation shell on such a site.
 
 **Or a fresh 24 h allocation (if a GPU is free):**
 
