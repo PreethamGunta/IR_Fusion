@@ -20,14 +20,21 @@ EXP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(EXP / "src"))
 
 from gfyolo.dv_coco import split_images  # noqa: E402
+from gfyolo.coco_any import split_images as split_images_any  # noqa: E402
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True, help="run dir name under runs/, e.g. e00_ir")
-    ap.add_argument("--weights", default=None, help="explicit checkpoint path; default runs/<run>/weights/best.pt")
+    ap.add_argument("--project", default="runs",
+                    help="run project dir (runs/ or runs_g2/)")
+    ap.add_argument("--weights", default=None, help="explicit checkpoint path; default <project>/<run>/weights/best.pt")
     ap.add_argument("--modality", choices=["ir", "rgb"], required=True)
     ap.add_argument("--split", choices=["train", "val", "test"], default="val")
+    ap.add_argument("--dataset-root", default=None,
+                    help="dataset root for image ids (e.g. data/flir3/warp/ir); "
+                         "omit for DroneVehicle")
+    ap.add_argument("--ids-globs", default="*.jpg,*.jpeg,*.png")
     ap.add_argument("--out", required=True)
     ap.add_argument("--conf", type=float, default=0.001)
     ap.add_argument("--iou", type=float, default=0.6)
@@ -39,10 +46,16 @@ def main() -> None:
     from ultralytics import YOLO
 
     weights = Path(args.weights) if args.weights else (
-        EXP / "runs" / args.run / "weights" / "best.pt")
+        EXP / args.project / args.run / "weights" / "best.pt")
     if not weights.exists():
         raise SystemExit(f"missing checkpoint: {weights}")
-    imgs = split_images(args.modality, args.split)
+    if args.dataset_root:
+        root = Path(args.dataset_root)
+        root = root if root.is_absolute() else EXP / root
+        globs = tuple(g.strip() for g in args.ids_globs.split(",") if g.strip())
+        imgs = split_images_any(root, args.modality, args.split, globs)
+    else:
+        imgs = split_images(args.modality, args.split)
 
     model = YOLO(str(weights))
     preds = []

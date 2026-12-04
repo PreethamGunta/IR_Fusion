@@ -247,9 +247,9 @@ def main() -> None:
         GFTrainer.rgb_yaml = str(rgb_yaml)
         GFTrainer.fuse = args.fuse
         GFTrainer.fuse_kwargs = ({"d": args.d}
-                                 if args.fuse in ("E21", "E30", "E35", "E41")
+                                 if args.fuse in ("E21", "E22", "E30", "E35", "E41")
                                  else {})
-        if args.fuse in ("E30", "E35", "E41") and args.fuse_r != 1:
+        if args.fuse in ("E22", "E30", "E35", "E41") and args.fuse_r != 1:
             GFTrainer.fuse_kwargs["r"] = args.fuse_r
         GFTrainer.fuse_warmup_epochs = args.fuse_warmup
         GFTrainer.fuse_ramp_epochs = args.fuse_ramp

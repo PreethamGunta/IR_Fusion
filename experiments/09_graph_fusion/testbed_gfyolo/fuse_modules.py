@@ -725,3 +725,79 @@ class FuseGATTwoHop(nn.Module):
         _raise_on_nonfinite(delta, "E41 delta")
         self.last_delta = delta.detach()
         return out
+
+
+# ---------------------------------------------------------------------------
+# E22 -- parameter-matched intra-modal control (no RGB information)
+# ---------------------------------------------------------------------------
+
+
+class FuseIntraControl(nn.Module):
+    """E22: E30's own graph module, applied with the IR map as *both* sources.
+
+    Hypothesis
+        Any gain of E30 over the IR-only control could come from extra
+        capacity or from generic local context rather than from cross-modal
+        information. E22 keeps the exact same computation, edges, gate and
+        parameter count, but feeds ``f_ir`` in place of ``f_rgb``. It
+        therefore sees **zero RGB information**; any E30 advantage over E22 is
+        attributable to the cross-modal channel.
+
+    Parent rung
+        E30 (variant of the same module, not a new architecture).
+
+    The one change
+        ``f_rgb := f_ir`` at the module input. Everything else -- the 8
+        grid edges, the 3x3 "cross-modal" window (now intra-modal), the five
+        edge features, the masked softmax, the gate and the residual -- is the
+        validated E30 code.
+
+    Parameters
+        Exactly E30's (the wrapped :class:`FuseGATLocal` is the same class and
+        the same ``d``/``r``), so the capacity-control claim needs no
+        approximation and no tolerance band.
+
+    Notes
+        The wrapper forwards ``last_delta``/``last_attn``/``last_edges`` from
+        the inner module. Runtime caches are dropped from pickles for the same
+        reason as E30's.
+    """
+
+    def __init__(self, C: int, d: int = 128, r: int = 1,
+                 gate_init_bias: float = -4.0,
+                 output_init_std: float = 1e-3) -> None:
+        super().__init__()
+        self.gat = FuseGATLocal(C, d=d, r=r,
+                                gate_init_bias=gate_init_bias,
+                                output_init_std=output_init_std)
+        self.last_delta: Optional[torch.Tensor] = None
+        self.last_attn: Optional[Dict[str, torch.Tensor]] = None
+        self.last_edges: Optional[Dict[str, torch.Tensor]] = None
+
+    def __getstate__(self):
+        state = self.__dict__.copy()
+        for k in ("last_attn", "last_edges", "last_delta"):
+            state.pop(k, None)
+        return state
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        self.last_attn = None
+        self.last_edges = None
+        self.last_delta = None
+
+    @property
+    def collect_attn(self) -> bool:
+        return self.gat.collect_attn
+
+    @collect_attn.setter
+    def collect_attn(self, value: bool) -> None:
+        self.gat.collect_attn = bool(value)
+
+    def forward(self, f_ir: torch.Tensor, f_rgb: Optional[torch.Tensor] = None) -> torch.Tensor:
+        """Ignore ``f_rgb`` entirely: the IR map is both anchor and source."""
+        out = self.gat(f_ir, f_ir)
+        self.last_delta = self.gat.last_delta
+        self.last_attn = self.gat.last_attn
+        self.last_edges = self.gat.last_edges
+        return out

@@ -14,8 +14,10 @@ EXP = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     name = sys.argv[1]
-    f = EXP / "runs" / name / "results.csv"
-    if not f.exists():
+    candidates = [EXP / "runs" / name / "results.csv",
+                  EXP / "runs_g2" / name / "results.csv"]
+    f = next((p for p in candidates if p.exists()), None)
+    if f is None:
         print("0")
         return
     rows = list(csv.DictReader(f.open()))

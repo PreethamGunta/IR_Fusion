@@ -36,6 +36,7 @@ from testbed_gfyolo.fuse_modules import (  # noqa: E402
     FuseGATLocal,
     FuseGATSemantic,
     FuseGATTwoHop,
+    FuseIntraControl,
 )
 from ultralytics.nn.tasks import DetectionModel  # noqa: E402
 
@@ -43,6 +44,7 @@ FUSE_REGISTRY = {
     "E10": FuseConcat1x1,
     "E14": FuseGatedResidual,
     "E21": FuseBiCrossAttention,
+    "E22": FuseIntraControl,
     "E30": FuseGATLocal,
     "E35": FuseGATSemantic,
     "E41": FuseGATTwoHop,

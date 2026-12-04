@@ -20,15 +20,22 @@ EXP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(EXP / "src"))
 
 from gfyolo.dv_coco import split_images  # noqa: E402
+from gfyolo.coco_any import split_images as split_images_any  # noqa: E402
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
+    ap.add_argument("--project", default="runs",
+                    help="run project dir (runs/ or runs_g2/)")
     ap.add_argument("--weights", default=None)
     ap.add_argument("--split", choices=["val", "test"], default="test")
     ap.add_argument("--paired-yaml", default="configs/dronevehicle_v2_paired.yaml")
     ap.add_argument("--rgb-yaml", default="configs/dronevehicle_v2_rgb.yaml")
+    ap.add_argument("--dataset-root", default=None,
+                    help="dataset root for image ids (e.g. data/flir3/warp/ir); "
+                         "omit for DroneVehicle")
+    ap.add_argument("--ids-globs", default="*.jpg,*.jpeg,*.png")
     ap.add_argument("--out", required=True)
     ap.add_argument("--conf", type=float, default=0.001)
     ap.add_argument("--iou", type=float, default=0.6)
@@ -47,7 +54,7 @@ def main() -> None:
     from gfyolo.paired_dataset import make_paired_dataset
 
     weights = Path(args.weights) if args.weights else (
-        EXP / "runs" / args.run / "weights" / "best.pt")
+        EXP / args.project / args.run / "weights" / "best.pt")
     if not weights.exists():
         raise SystemExit(f"missing checkpoint: {weights}")
 
@@ -58,8 +65,15 @@ def main() -> None:
     if not rgb_yaml.is_absolute():
         rgb_yaml = EXP / rgb_yaml
 
-    # image ids MUST match gfyolo.dv_coco (sorted ir images of the split)
-    ids = {p.name: i for i, p in enumerate(split_images("ir", args.split))}
+    # image ids MUST match the COCO GT (sorted images of the split)
+    if args.dataset_root:
+        root = Path(args.dataset_root)
+        root = root if root.is_absolute() else EXP / root
+        globs = tuple(g.strip() for g in args.ids_globs.split(",") if g.strip())
+        id_paths = split_images_any(root, "ir", args.split, globs)
+    else:
+        id_paths = split_images("ir", args.split)
+    ids = {p.name: i for i, p in enumerate(id_paths)}
 
     ds = make_paired_dataset(str(pair_yaml), str(rgb_yaml), args.split,
                              mode="val", imgsz=args.imgsz, batch=args.batch)
@@ -82,14 +96,14 @@ def main() -> None:
                                     iou=args.iou, max_det=100,
                                     device=args.device, verbose=False,
                                     augment=args.tta)
-            for name, res in zip(names, results):
+            for name, res, shape in zip(names, results, shapes):
                 boxes = res.boxes
                 if boxes is None or len(boxes) == 0:
                     continue
-                h0, w0 = shapes[0]
+                h0, w0 = shape
                 # un-letterbox from the padded square frame to the original
-                # frame (all samples in a batch share the source size; the
-                # DV v2 crops are uniformly 640x512, verified by dv_coco)
+                # frame, per sample (sizes are uniform on DV; FLIR3 is
+                # 640x512 too, but do not assume it across datasets)
                 bxyxy = unletterbox(boxes.xyxy.clone(), h0, w0,
                                     imgsz=args.imgsz).cpu().tolist()
                 xyxy = boxes.xyxy.cpu().tolist()  # kept for meta/debug only
