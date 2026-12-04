@@ -119,6 +119,47 @@ def test_fg_mask_toy_box():
     assert float(full[0].sum()) == pytest.approx(64.0)
 
 
+def test_criterion_patch_keeps_preds_and_scale():
+    """The trainer swaps ``model.criterion``; ``model.loss`` must pass preds."""
+    from dirkd.trainer import _KDCriterion
+
+    model = _tiny_det()
+    model.train()
+    from ultralytics.cfg import DEFAULT_CFG, get_cfg
+    model.args = get_cfg(DEFAULT_CFG)
+    t = object.__new__(DegradedKDTrainer)
+    t._nonfinite = 0
+    t.epoch = 0
+    t.kd_ramp_epochs = 3
+    t.lambda_scale = 1.0
+    t.kd_module = object()  # non-None: KD path is active
+    t._compute_kd = lambda batch, preds: (torch.tensor(0.5),
+                                          {"kd_test": torch.tensor(0.5)})
+    t._log_kd = lambda *a, **k: None
+    seen = {}
+    t._compute_kd_orig = t._compute_kd
+
+    def compute(batch, preds):
+        seen["preds"] = preds
+        return t._compute_kd_orig(batch, preds)
+
+    t._compute_kd = compute
+    live = getattr(model, "_orig_mod", model)
+    t._stock_criterion = getattr(live, "criterion", None) or live.init_criterion()
+    live.criterion = _KDCriterion(t, t._stock_criterion)
+
+    batch = {"img": torch.randn(2, 3, 128, 128),
+             "bboxes": torch.tensor([[0.5, 0.5, 0.2, 0.2], [0.3, 0.3, 0.1, 0.1]]),
+             "batch_idx": torch.tensor([0, 1]),
+             "cls": torch.tensor([[0.0], [1.0]])}
+    total, items = model.loss(batch)
+    assert seen["preds"] is not None, "preds were lost (double-forward bug)"
+    det, _stock_items = t._stock_criterion(seen["preds"], batch)
+    expected = det.sum() + 2 * (1 / 3) * 0.5
+    assert float(total) == pytest.approx(float(expected), rel=1e-5)
+    assert "kd_test" in items
+
+
 def test_yolo26_e2e_loss_plus_kd_one_step():
     p = PRET / "yolo26n.pt"
     if not p.exists():

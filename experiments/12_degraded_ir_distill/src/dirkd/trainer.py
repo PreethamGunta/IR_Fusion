@@ -50,6 +50,28 @@ class _EpochLoader(DataLoader):
         return None
 
 
+class _KDCriterion:
+    """Replace ``model.criterion`` (not ``model.loss``) so ``preds`` survives.
+
+    ``BaseModel.loss`` runs the forward and then calls ``self.criterion(preds,
+    batch)``.  Patching ``model.loss`` instead would re-run the forward and pass
+    ``preds=None`` into the KD path; swapping the criterion keeps the stock loss
+    contract intact.
+    """
+
+    def __init__(self, trainer, stock) -> None:
+        self.trainer = trainer
+        self.stock = stock
+
+    def __call__(self, preds, batch):
+        return self.trainer._kd_loss(batch, preds)
+
+    def __getattr__(self, name):
+        # E2ELoss.update()/updates and any other criterion attributes must stay
+        # reachable (the E2E schedule is advanced by the trainer).
+        return getattr(self.stock, name)
+
+
 
 class DegradedKDTrainer(DetectionTrainer):
     # -- arm configuration (set by the launcher on a dynamic subclass) ----
@@ -197,8 +219,10 @@ class DegradedKDTrainer(DetectionTrainer):
             self.kd_module.load_state_dict(sd["state"])
             LOGGER.info(f"[dirkd] resumed projectors from {side} (epoch {saved_epoch})")
         self._register_student_hooks()
-        self._stock_loss = self.model.loss
-        self.model.loss = self._kd_loss
+        live = getattr(self.model, "_orig_mod", self.model)
+        self._stock_criterion = (getattr(live, "criterion", None)
+                                 or live.init_criterion())
+        live.criterion = _KDCriterion(self, self._stock_criterion)
         LOGGER.info(
             f"[dirkd] ACTIVE arm={self.arm_id} views={self.views} "
             f"corrupt={self.corrupt} teacher={self.teacher_kind} "
@@ -316,7 +340,10 @@ class DegradedKDTrainer(DetectionTrainer):
         return preds
 
     def _kd_loss(self, batch, preds=None):
-        det_loss, items = self._stock_loss(batch, preds)
+        if preds is None:
+            raise RuntimeError("[dirkd] criterion was called without preds; "
+                               "model.criterion was not swapped correctly")
+        det_loss, items = self._stock_criterion(preds, batch)
         bs = int(batch["img"].shape[0])
         det_sum = det_loss.sum()
         if not torch.isfinite(det_sum).all():

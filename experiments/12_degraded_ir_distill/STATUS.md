@@ -34,8 +34,8 @@ Reference checkpoints (copied, never moved, into `refs/`):
 E14 (`e14_v2_100ep`, 100 epochs, test 0.5986) **is present**; no retrain needed.
 Data: DV v2 tree complete (17,962 / 1,469 / 8,980 pairs); COCO GT val/test present.
 Existing 09/10 tests: **PENDING** (run by `p0a_day0` inside the allocation).
-exp12 unit tests run on CPU this session: **28 passed** (`tests/test_views.py`
-9, `test_dirkd.py` 7, `test_probe.py` 7, `test_chain.py` 5) — see caveat in §7.
+exp12 unit tests run on CPU this session: **29 passed** (`tests/test_views.py`
+9, `test_dirkd.py` 8, `test_probe.py` 7, `test_chain.py` 5) — see caveat in §7.
 
 ## 2. Chain
 
@@ -45,6 +45,8 @@ instruction to stop before submitting). The queue is generated and ready:
 ```
 experiments/12_degraded_ir_distill/slurm/queue_n2.yaml   (139 items, 483.9 A100-h)
 ```
+
+Code committed and pushed as `288e49f` (on top of node 1's `01c1901`).
 
 Submit once with:
 
