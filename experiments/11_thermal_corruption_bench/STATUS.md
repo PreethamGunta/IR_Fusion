@@ -150,6 +150,16 @@ None yet. Reference facts only:
 
 All are **PROVISIONAL** until re-scored through the ThermalChain harness.
 
+### Live (2026-12-04T22:06Z, chain 10731)
+
+- `P1a_e00fix_s0` is at epoch 9/100: mAP50 **0.720**, mAP50-95 **0.512** at
+  epoch 9 (epoch 8: 0.740 / 0.526); ~103 s/epoch, ETA **~00:40Z**.
+- GPU 73–87%, **7,966 / 49,140 MiB**, 78 °C, 269/300 W, throttle reason `0x4`
+  (SW power cap, expected); only our training PID is on the GPU.
+- No Traceback, OOM, NaN/non-finite or CUDA errors in the chain log.
+- Measured epoch time implies `r ≈ 0.72`, consistent with the clean timing
+  run (`r = 0.693`).
+
 ## 6. Blockers and questions for the user
 
 1. **Launch approval.** The queue is ready but not submitted (per instruction).
