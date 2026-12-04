@@ -1,0 +1,422 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.15}
+
+\newcommand{\Fir}{F_{\mathrm{ir}}}
+\newcommand{\Frgb}{F_{\mathrm{rgb}}}
+\newcommand{\Ffused}{F_{\mathrm{fused}}}
+\newcommand{\pp}{\,\mathrm{pp}}
+
+\title{\vspace{-1.2cm}\textbf{Cross-Modal Graph Fusion and Distillation\\for Infrared Object Detection}\\[4pt]
+\large From a Paired RGB--IR Teacher (WG-Fusion) to a Real-Time IR-Only Student}
+\author{
+  \textbf{Gunta Preetham} (23125013) \quad \textbf{Yash Gupta} (23118081)\\[4pt]
+  Supervisor: \textbf{Prof.\ Gaurav Kumar Nayak}\\[4pt]
+  Indian Institute of Technology Roorkee
+}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Thermal infrared (IR) cameras keep vehicles visible at night, but IR images carry little texture, so small or crowded targets blur. Visible (RGB) cameras provide texture but fail in darkness and glare. Fusing the two should help, yet naive fusion is fragile to blur, blackout and camera misalignment, and a dual-camera detector roughly doubles inference latency. We study this problem for aerial vehicle detection on DroneVehicle with the goal of a \emph{real-time, IR-only} detector that has benefited from RGB during training.
+We make three contributions. First, we propose \textbf{WG-Fusion}, a mid-level fusion block that treats feature cells as graph nodes: each IR cell attends over its IR neighbours and a $3\times3$ window of RGB cells, and the result is added to the IR feature as a gated, near-identity correction, $\Ffused=\Fir+\Delta$. Second, we compare it against IR-only, early, late and concatenation fusion on the 8{,}980-image test split: WG-Fusion reaches 0.5988 AP versus 0.5783 for IR-only ($+2.08\pp$), whereas early fusion drops by $10.2\pp$ and late box fusion gains only $0.11\pp$. Under RGB blackout and blur it loses less than concatenation ($-8.8$ vs.\ $-11.6\pp$ and $-4.2$ vs.\ $-8.5\pp$). Third, we report preliminary results on distilling the teacher into IR-only YOLO12 students with a decomposed distillation loss that separates IR preservation from RGB compensation. On the 1{,}469-image split used by prior work, WG-Fusion obtains 86.80 AP50 / 65.84 AP, and the best IR-only student reaches 0.8421 AP50 / 0.6254 AP.
+\end{abstract}
+
+%==========================================================
+\section{Introduction}
+%==========================================================
+Vehicle detection from aerial platforms must work around the clock. RGB and IR sensors observe different physical quantities: RGB captures reflected light, colour and crisp surface texture, while IR captures the emitted heat footprint independently of ambient lighting (Fig.~\ref{fig:daynight}). In daylight, RGB gives sharper colour and edge cues, whereas IR highlights warm engines and roofs. At night, darkness and headlight glare hide unlit vehicles from RGB, while IR preserves vehicle silhouettes, although small cars blur. Thermal sensing is therefore essential, and RGB is a useful complement rather than a replacement.
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.24\textwidth}\includegraphics[width=\linewidth]{figures/day_rgb.png}\caption{Day, RGB}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.24\textwidth}\includegraphics[width=\linewidth]{figures/day_ir.png}\caption{Day, IR}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.24\textwidth}\includegraphics[width=\linewidth]{figures/night_rgb.png}\caption{Night, RGB}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.24\textwidth}\includegraphics[width=\linewidth]{figures/night_ir.png}\caption{Night, IR}\end{subfigure}
+\caption{Paired RGB and IR frames from DroneVehicle. In daylight both modalities are informative; at night the RGB frame loses nearly all unlit vehicles while IR remains visible.}
+\label{fig:daynight}
+\end{figure}
+
+Object detection localises vehicles with bounding boxes. IR enables night-time recall, while RGB sharpens edges (Fig.~\ref{fig:det}). Combining them runs into four compounding challenges:
+\begin{enumerate}[nosep,leftmargin=*]
+  \item \textbf{Clean RGB} has rich texture but fails in darkness and glare.
+  \item \textbf{IR-only} works at night but loses fine edges on small targets.
+  \item \textbf{Degraded input} (blur, fog, sensor shift) corrupts naive fusion.
+  \item \textbf{Real-time speed:} dual-camera fusion doubles inference latency.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.40\textwidth}\includegraphics[width=\linewidth]{figures/det_rgb.png}\caption{RGB with ground-truth boxes}\end{subfigure}\hspace{0.03\textwidth}
+\begin{subfigure}[t]{0.40\textwidth}\includegraphics[width=\linewidth]{figures/det_ir.png}\caption{IR with ground-truth boxes}\end{subfigure}
+\caption{A night-time paired scene. Unlit vehicles are invisible in RGB but visible in IR, where small and crowded cars still blur.}
+\label{fig:det}
+\end{figure}
+
+Published results show how quickly accuracy degrades as such constraints are added (Table~\ref{tab:sotadrop}, Fig.~\ref{fig:sotadrop}), and Table~\ref{tab:latency} shows the accuracy--latency trade-off of recent fusion detectors next to our own profiling. All external numbers are quoted from the original papers and are \emph{not} directly comparable across datasets, hardware and protocols.
+
+\begin{table}[t]
+\centering\small
+\caption{Published accuracy drops under corruption and compression (numbers from the cited papers).}
+\label{tab:sotadrop}
+\begin{tabularx}{\textwidth}{@{}l l l l l@{}}
+\toprule
+Constraint & Model (venue) & Dataset / hardware & mAP50 / mAP50-95 & Drop / cost\\
+\midrule
+Fog corruption & Concat (InfraNet~\cite{infranet}) & LLVIP, fog 0.2 $\to$ 1.0 & 95.8 / 66.9 $\to$ 92.6 / 61.8 & $-5.1\pp$ mAP50-95\\
+IR-only pruning & InfraNet RGB+IR $\to$ IR (ECCV '26) & FLIR (RTX 4090, b=1) & 89.3 / 55.8 $\to$ 87.7 / 53.2 & $-2.6\pp$ (13.2 $\to$ 12.0 ms)\\
+Param./speed cut & YOLOv12-X $\to$ YOLOv12-S~\cite{rtdetrv4} & COCO (T4 FP16, b=1) & 55.2 AP $\to$ 48.0 AP & $-7.2\pp$ (11.8 $\to$ 2.78 ms)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/sota_drop.png}
+\caption{Published mAP50-95 under image corruption (left, LLVIP fog) and under model-size reduction (right, COCO).}
+\label{fig:sotadrop}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{Accuracy versus latency (single image, batch 1). Rows from other papers use different datasets and hardware than ours and are not directly comparable. Our rows are on the 8{,}980-image test split, A100, FP32.}
+\label{tab:latency}
+\begin{tabularx}{\textwidth}{@{}X l l l r@{}}
+\toprule
+Model (venue) & Dataset \& hardware & Input & mAP50 / AP & Latency\\
+\midrule
+WaveMamba (ICCV '25, YOLOv8)~\cite{wavemamba} & FLIR (RTX 4090) & RGB+IR & 88.4 / 48.1 & 40.0 ms\\
+InfraNet (ECCV '26, YOLOv12)~\cite{infranet} & FLIR (RTX 4090) & RGB+IR & 89.3 / 55.8 & 13.2 ms\\
+InfraNet-IR (ECCV '26, YOLOv12)~\cite{infranet} & FLIR (RTX 4090) & IR-only & 87.7 / 53.2 & 12.0 ms\\
+IR-only baseline (ours, YOLO12s) & DroneVehicle (A100) & IR-only & 76.3 / 57.8 & 6.97 ms\\
+WG-Fusion teacher (ours, YOLO12s) & DroneVehicle (A100) & RGB+IR & 78.2 / 59.9 & 14.28 ms ($2.05\times$)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%==========================================================
+\section{Aim and Scope}
+%==========================================================
+Our aim is a real-time IR detector that has been strengthened by RGB, without paying for RGB at deployment: \emph{train with two sensors, deploy with one.} This decomposes into three problems.
+\begin{description}[leftmargin=0pt,style=unboxed,itemsep=2pt]
+  \item[Axis 1: Strong teacher.] Fuse paired RGB and IR so that visible texture strengthens detection without corrupting IR at night or under blur.
+  \item[Axis 2: Cross-modal distillation.] Transfer the teacher's RGB-enhanced representation into an IR-only student without losing IR's native prior.
+  \item[Axis 3: Real-time speedup.] Remove the dual-backbone overhead at inference with a single-stream IR detector, followed by hardware-level optimisation.
+\end{description}
+
+\textbf{Runtime assumption.} Only an IR sensor is assumed to be available at deployment, which avoids RGB camera cost, night-time RGB noise and dual-backbone latency.
+\textbf{Scope of this report.} Our primary contribution is the design and evaluation of the strongest RGB--IR teacher (Axis~1). We additionally report a first set of distillation results (Axis~2) and a profiling-based argument for single-stream deployment (Axis~3); TensorRT-level optimisation is planned work (Section~\ref{sec:planned}).
+
+%==========================================================
+\section{Background and Related Work}
+%==========================================================
+\subsection{A Standard YOLO Detector}
+A YOLO detector~\cite{yolov12} has three parts (Fig.~\ref{fig:yolo}). The \emph{backbone} stacks convolutional stages that progressively downsample the image into a feature pyramid: $P_3$ (stride 8, fine detail, small objects), $P_4$ (stride 16, mid scale) and $P_5$ (stride 32, global context, large objects), following the feature-pyramid convention~\cite{fpn}. The \emph{neck} (PAN-FPN) mixes the three scales through top-down and bottom-up paths, and the \emph{detection head} predicts boxes and classes at each scale.
+The key observation for our design is that $P_3$--$P_5$ are the natural place to inject additional information: the backbone has already produced meaningful features there, but the neck has not yet mixed them.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/yolo.png}
+\caption{Standard YOLO detector: backbone (multi-scale $P_3/P_4/P_5$ features), PAN-FPN neck, and detection head.}
+\label{fig:yolo}
+\end{figure}
+
+\subsection{InfraNet: Quality-Aware Auxiliary RGB Supervision}
+InfraNet~\cite{infranet} keeps a normal IR YOLO as its main branch and attaches an \emph{auxiliary} RGB branch that is used only during training (Fig.~\ref{fig:infranet}). A lightweight RGB stem feeds the auxiliary path. A \emph{QualGate} at $P_3$, $P_4$ and $P_5$ predicts a scalar quality $q$ that suppresses noisy RGB and amplifies IR; the IR features are tapped before the neck, and an auxiliary detection head provides extra supervision in parallel with the main head. At test time the RGB stem, the gates and the auxiliary head are removed, so the extra inference cost is zero.
+On the DroneVehicle validation split, InfraNet reports 84.8 mAP50 / 64.7 AP with RGB+IR input and 84.7 / 63.9 when run IR-only, against 71.9 / 49.1 for its YOLOv8l IR baseline.
+
+InfraNet therefore shows that RGB can help an IR-only deployment model, but it does so as a \emph{training signal for the IR branch}: RGB cues never join the main feature path seen by the shared neck. This leaves room for an explicit fusion teacher whose fused features can later be distilled.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/infranet.png}
+\caption{InfraNet~\cite{infranet}: the IR backbone and neck are unchanged; a lightweight RGB stem, QualGates at $P_3$--$P_5$ and an auxiliary head exist only during training and are pruned at test time.}
+\label{fig:infranet}
+\end{figure}
+
+\subsection{Speed Levers and Decomposed Distillation}
+Inference speed depends on three factors. \emph{Architecture:} replacing dual-backbone fusion with a single IR-only YOLO12s cuts our A100 latency from 14.28 ms to 6.97 ms. \emph{Quantisation:} TensorRT compiles layers into fused kernels and quantises weights to FP16/INT8 to reduce memory traffic. \emph{Hardware:} at batch size 1, edge GPUs are bound by kernel-launch overhead and bandwidth, which favours compact single-stream models.
+For distillation, DecomKD~\cite{decomkd} argues that directly matching a thermal student to a multimodal teacher with an $L_2$ loss mixes modality-specific cues, and instead decomposes the features before matching. We build on this idea (Section~\ref{sec:distill}).
+
+%==========================================================
+\section{Method: WG-Fusion}
+%==========================================================
+\subsection{From Naive Fusion to Graph Fusion}
+The obvious mid-level baseline concatenates the IR and RGB feature maps at each of $P_3$, $P_4$, $P_5$ and mixes them with a $1\times1$ convolution:
+\begin{equation}
+\Ffused=\mathrm{Conv}_{1\times1}\big(\,[\,\Fir\,\Vert\,\Frgb\,]\,\big).
+\label{eq:concat}
+\end{equation}
+This has three weaknesses. (i)~\emph{Rigid pixel-to-pixel pairing:} calibration drift between cameras mixes the wrong cells. (ii)~\emph{No reliability awareness:} blurred or black RGB receives the same weight as clean RGB. (iii)~\emph{IR can be overwritten:} the fused map replaces IR instead of correcting it, so IR's strength at night can be lost.
+
+Our idea is to treat feature cells as graph nodes. Each IR cell \emph{selects} what it needs from nearby RGB cells by message passing, which removes the need for rigid alignment, and the outcome is added to IR as a small correction,
+\begin{equation}
+\Ffused=\Fir+\Delta .
+\label{eq:resid}
+\end{equation}
+The three weaknesses map to three design choices: a local window (misalignment), attention with quality scores (reliability), and a residual on IR (IR anchoring).
+
+\subsection{Primer: Graph Attention}
+A graph attention layer~\cite{gat} updates node $i$ from its neighbourhood $\mathcal{N}(i)$ with learned, data-dependent weights. With node features $h_i$,
+\begin{align}
+e_{ij} &= \mathrm{LeakyReLU}\!\big(\mathbf{a}^{\top}[\,Wh_i\,\Vert\,Wh_j\,]\big),\\
+\alpha_{ij} &= \frac{\exp(e_{ij})}{\sum_{k\in\mathcal{N}(i)}\exp(e_{ik})},\\
+h_i' &= \sigma\Big(\sum_{j\in\mathcal{N}(i)}\alpha_{ij}\,Wh_j\Big),
+\end{align}
+where $W$ and $\mathbf{a}$ are learned. Because $\alpha_{ij}$ depends on the data, clean neighbours can receive more attention and corrupted ones less. This suits fusion: neighbours may come from the other modality, so attention acts as a soft alignment and a reliability filter.
+
+\subsection{Architecture}
+WG-Fusion uses two parallel YOLO12s backbones with separate weights, one for IR and one for RGB (Fig.~\ref{fig:wg}). At each of $P_3$, $P_4$, $P_5$ a local-window graph attention module produces a correction $\Delta$ for every IR cell, giving $\Ffused=\Fir+\Delta$. The fused maps feed a shared PAN-FPN neck and detection head that are otherwise stock YOLO and receive no additional loss, so any gain can be traced to the fusion block. RGB acts as a gated correction and never replaces IR.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/wgfusion.png}
+\caption{WG-Fusion: dual-stream backbones (separate weights), local-window graph attention fusion at $P_3$, $P_4$, $P_5$, and a shared neck and head.}
+\label{fig:wg}
+\end{figure}
+
+\subsection{Formulation}
+\paragraph{Graph and edges.}
+At each level, the IR cells are the nodes being updated and the RGB cells are message sources only. For window radius $r=1$, each IR cell has
+\begin{equation}
+|\mathcal{N}(i)| = \underbrace{8}_{\text{IR grid neighbours}} + \underbrace{(2r+1)^2}_{3\times3\ \text{RGB window}} = 17
+\end{equation}
+neighbours. The neighbourhood is fixed and precomputed, so its cost does not depend on image content; softmax is taken over valid neighbours only and is masked at image borders. Each edge carries five attributes,
+\begin{equation}
+e_{ij}=\Big[\tfrac{\Delta x}{\rho},\ \tfrac{\Delta y}{\rho},\ \cos(Wh_i,Wh_j),\ q_i,\ q_j\Big],\qquad \rho=\max(r,1),
+\end{equation}
+where $(\Delta x,\Delta y)$ is the relative offset (geometry that tolerates small shifts), the cosine term measures content similarity, and $q=\sigma(\mathrm{Conv}_{1\times1}(f))\in(0,1)$ is a learned per-cell reliability score.
+
+\paragraph{Attention and IR-anchored residual.}
+IR nodes are projected as $h_i=\phi_{\mathrm{ir}}(f_{\mathrm{ir}})_i$ and RGB sources as $h_j=\phi_{\mathrm{rgb}}(f_{\mathrm{rgb}})_j$. Edge-aware attention, message and gate are
+\begin{align}
+\alpha_{ij}&=\operatorname*{softmax}_{j\in\mathcal{N}(i)}\ \mathrm{LeakyReLU}\!\Big(\mathbf{a}^{\top}\big[\,Wh_i\,\Vert\,Wh_j\,\Vert\,W_e e_{ij}\,\big]\Big),\\
+m_i&=\sum_{j\in\mathcal{N}(i)}\alpha_{ij}\,W_v h_j,\qquad g_i=\sigma\big(\mathrm{MLP}([\,h_i\,\Vert\,m_i\,])\big),
+\end{align}
+and the IR-anchored residual is
+\begin{equation}
+h_i'=h_i+g_i\odot m_i,\qquad \Delta=\psi(h'),\qquad f_{\mathrm{fused}}=f_{\mathrm{ir}}+\Delta .
+\end{equation}
+The final bias of the gate is initialised to $-4$, so $g\approx\sigma(-4)\approx0.018$, and the output projection $\psi$ is initialised near zero, so $\Delta\approx0$ at the start of training. Training therefore begins from the IR features and cannot start worse than IR alone; fusion only has to learn a bounded correction. The module is lightweight, with about 0.64\,M parameters over $P_3$--$P_5$.
+
+\subsection{IR-Proxy Distillation}
+\label{sec:distill}
+The residual form $\Ffused=\Fir+\Delta$ gives the teacher a clean decomposition into an IR part and a spatially sparse RGB correction (Fig.~\ref{fig:delta}). We exploit this to train an IR-only student (YOLO12n or YOLO12s) that sees only IR at test time. In \emph{DecomposedKD}, the student's features are aligned with the teacher's IR features (\emph{preservation}), and, through a separate projector, trained to predict the correction $\Delta$ (\emph{compensation}):
+\begin{equation}
+\mathcal{L}=\mathcal{L}_{\mathrm{det}}+\lambda_{\mathrm{pres}}\,\mathcal{L}\big(\mathrm{Proj}_P(F^{s}),\,\Fir\big)+\lambda_{\mathrm{comp}}\,\mathcal{L}\big(\mathrm{Proj}_C(F^{s}),\,\Delta\big),
+\end{equation}
+where $F^{s}$ are student features and $\mathrm{Proj}_P,\mathrm{Proj}_C$ are training-time projectors. The teacher and projectors are discarded after training, so the student has zero runtime overhead. The \emph{direct feature KD} baseline instead matches $F^{s}$ to the fused feature $\Fir+\Delta$ as a whole, which mixes the two components. This is also the reason we prefer WG-Fusion to concatenation or cross-attention as the teacher: concatenation mixes the streams and offers no clean $\Delta$ to distil.
+
+%==========================================================
+\section{Experimental Setup}
+%==========================================================
+\subsection{Dataset}
+We use DroneVehicle v2~\cite{dronevehicle}, which provides paired RGB--IR aerial images at $640\times512$ with five vehicle classes: car, truck, freight car, bus and van. The splits contain 17{,}962 training, 1{,}469 validation and 8{,}980 test pairs. The validation split has 24{,}490 annotated instances (car 20{,}588; truck 1{,}470; freight car 918; bus 789; van 725), dominated by medium-sized objects, with 10{,}850 instances in daytime and 13{,}640 at night (Fig.~\ref{fig:dataset}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/dataset.png}
+\caption{Instance statistics of the validation split: class distribution (left) and object size / illumination (right).}
+\label{fig:dataset}
+\end{figure}
+
+\subsection{Two Evaluation Splits}
+\label{sec:splits}
+Because the literature and our controlled study have different needs, we use the two held-out splits for different purposes, and the numbers from the two splits must \emph{not} be mixed.
+\begin{itemize}[nosep,leftmargin=*]
+  \item \textbf{Test split (8{,}980 images) --- controlled study.} All comparisons among our own variants are made here: IR-only versus early, late, concatenation and graph fusion; the second seed; the architecture ablations; per-class analysis; and latency profiling. This large split is not used for selecting checkpoints.
+  \item \textbf{Validation split (1{,}469 images) --- alignment with prior work.} Most published DroneVehicle results are reported on this split, so we also report it when comparing against other papers. Our checkpoints are selected on this split, hence these numbers are optimistic compared with test-split numbers of the same model (for example, WG-Fusion has 78.2 AP50 / 59.9 AP on the test split but 86.80 / 65.84 on the validation split). The RGB-degradation stress test and the distillation experiments are also reported on this split.
+\end{itemize}
+Accuracy is COCO box AP averaged over IoU 0.50:0.05:0.95 (AP, also written mAP50-95) and AP50. Differences are given in percentage points (pp). Confidence intervals for differences are paired bootstrap 95\% intervals over test images; ``n.s.'' denotes a difference whose interval includes zero. Latency is measured at batch size 1 in FP32 on an NVIDIA A100.
+
+\subsection{Compared Methods}
+All compared fusion variants use the same YOLO12s detector; only the fusion block differs. \textbf{IR-only} is the single-stream baseline. \textbf{Early fusion} feeds a six-channel RGB+IR input to a single backbone. \textbf{Late fusion} combines the boxes of the IR-only and RGB-only detectors with weighted box fusion (WBF). \textbf{Concat} is Eq.~\eqref{eq:concat}. \textbf{Cross-attention} is a global token-level attention fusion. \textbf{WG-Fusion} is our method. Ablations vary graph depth (two hops), neighbour selection (semantic $k$NN edges) and width ($d=192$ versus the default $d=128$).
+
+%==========================================================
+\section{Results}
+%==========================================================
+\subsection{Teacher Results on the Test Split}
+Table~\ref{tab:test} and Fig.~\ref{fig:ci} summarise the controlled comparison on the 8{,}980-image test split. Every mid-level fusion variant improves on the IR-only baseline, and WG-Fusion obtains the highest AP, 0.5988, which is $+2.08\pp$ over IR-only (0.5783) and $+0.59\pp$ over concatenation (0.5931). A second WG-Fusion seed reaches 0.5954 ($+1.71\pp$ over IR-only). In contrast, naive baselines fail: six-channel early fusion drops by $10.2\pp$ (0.4762), because a single backbone must learn heterogeneous modality statistics from a six-channel input, and late box fusion gains only $0.11\pp$ (0.5794), because it can re-score boxes but cannot create better features.
+
+\begin{table}[t]
+\centering\small
+\caption{Controlled comparison on the 8{,}980-image test split (COCO AP, mAP50-95). $\Delta$ is the difference to the IR-only baseline in percentage points.}
+\label{tab:test}
+\begin{tabular}{@{}l c r@{}}
+\toprule
+Method & AP & $\Delta$ vs.\ IR-only (pp)\\
+\midrule
+IR-only baseline & 0.5783 & --\\
+Early fusion (6-channel input) & 0.4762 & $-10.2$\\
+Late box fusion (WBF) & 0.5794 & $+0.11$\\
+Concat + $1\times1$ conv & 0.5931 & $+1.49$\\
+WG-Fusion (seed 1) & 0.5954 & $+1.71$\\
+\textbf{WG-Fusion (seed 0)} & \textbf{0.5988} & $\mathbf{+2.08}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{A note on the strength of the evidence.} The gain of every fused model over IR-only is clear. The margin of WG-Fusion over concatenation is smaller: the paired bootstrap interval for this difference excludes zero on the first seed (Fig.~\ref{fig:ci}), but the two WG-Fusion seeds differ by $0.34\pp$, which is comparable to the $0.59\pp$ margin, and on the second seed the margin over concatenation is only $0.23\pp$. We therefore regard the consistent improvement of IR-anchored mid-level fusion over IR-only and over early and late fusion as the main finding, and the added value of the graph over concatenation as a modest effect that requires more seeds to establish. We also have not yet isolated the contribution of the graph structure from that of the IR-anchored residual form.
+
+\subsection{Robustness to RGB Degradation}
+We degrade only the RGB input while leaving IR untouched (Fig.~\ref{fig:stress}): complete blackout, heavy blur, and a 6\,px spatial misalignment. Table~\ref{tab:stress} reports validation-split AP. Concatenation collapses by $11.6\pp$ under blackout and $8.5\pp$ under blur, whereas WG-Fusion loses $8.8\pp$ and $4.2\pp$: it retains $+2.12\pp$ over concatenation under blackout and $+3.56\pp$ under blur, cutting the blur drop in half. Under a 6\,px shift both methods lose little ($3.5\pp$ vs.\ $2.7\pp$). Concatenation is slightly better on clean validation data (0.6175 vs.\ 0.6106), so the benefit of the graph shows up under corruption rather than on clean inputs.
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.24\textwidth}\includegraphics[width=\linewidth]{figures/st_clean.png}\caption{Clean RGB}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.24\textwidth}\includegraphics[width=\linewidth]{figures/st_black.png}\caption{Blackout}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.24\textwidth}\includegraphics[width=\linewidth]{figures/st_blur.png}\caption{Heavy blur}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.24\textwidth}\includegraphics[width=\linewidth]{figures/st_shift.png}\caption{6\,px shift}\end{subfigure}
+\caption{RGB corruptions used in the stress test. Blackout simulates night or camera loss, blur simulates fog or motion, and the shift simulates calibration drift between the cameras.}
+\label{fig:stress}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{RGB-degradation stress test on the 1{,}469-image validation split (AP). Drops are relative to the clean result.}
+\label{tab:stress}
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+Condition & Concat $1\times1$ & WG-Fusion & Drop (Concat / WG-Fusion)\\
+\midrule
+Clean & 0.6175 & 0.6106 & -- / --\\
+RGB blackout & 0.5016 & 0.5228 & $-11.6$ / $-8.8$ pp\\
+Heavy RGB blur & 0.5326 & 0.5682 & $-8.5$ / $-4.2$ pp\\
+6 px misalignment & 0.5823 & 0.5833 & $-3.5$ / $-2.7$ pp\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comparison with Published Methods (Validation Split)}
+To align with prior work, Table~\ref{tab:sota} reports our teacher variants on the 1{,}469-image validation split next to InfraNet's published numbers. All three of our fusion variants reach AP50 above 85 with a YOLO12s detector. WG-Fusion has the best AP50 and AP among them (86.80 / 65.84), as well as the highest test-split AP (0.5988), and provides the clean $\Fir+\Delta$ decomposition used for distillation. Because published works differ in protocol, this table should be read as context rather than a strict ranking.
+
+\begin{table}[t]
+\centering\small
+\caption{Comparison on the 1{,}469-image validation split.}
+\label{tab:sota}
+\begin{tabularx}{\textwidth}{@{}l l r r X@{}}
+\toprule
+Method (venue) & Input & AP50 & AP & Why / trade-off\\
+\midrule
+InfraNet (ECCV '26, YOLOv12)~\cite{infranet} & RGB+IR / IR & 84.8 / 84.7 & 64.7 / 63.9 & Quality-aware auxiliary RGB\\
+Concat + $1\times1$ conv (ours) & RGB+IR & 86.47 & 65.38 & Mixes streams; no clean $\Delta$ for KD\\
+Cross-attention (ours) & RGB+IR & 86.24 & 65.32 & Global tokens; lacks a local shift prior\\
+\textbf{WG-Fusion (ours, YOLO12s)} & RGB+IR & \textbf{86.80} & \textbf{65.84} & Best test AP (0.5988) + clean $\Delta$ for KD\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Per-Class Analysis}
+Fig.~\ref{fig:cm} shows the normalised confusion matrix of WG-Fusion on the test split. Buses (0.960 normalised recall, 0.777 test AP) and cars (0.967, 0.701 AP) are the best-recognised classes. The largest per-class gain from fusion is for trucks, whose AP increases by $4.1\pp$ from 0.554 (IR-only) to 0.595 (WG-Fusion). The main confusions are between visually similar classes: about 25\% of vans are predicted as cars and 14\% of freight cars as trucks.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.55\textwidth]{figures/confusion.png}
+\caption{Normalised confusion matrix of WG-Fusion on the test split.}
+\label{fig:cm}
+\end{figure}
+
+\subsection{Architecture Ablations}
+Fig.~\ref{fig:ci} shows paired-bootstrap 95\% intervals for the main differences on the test split. Three variants of the graph do not improve on the default design:
+\begin{itemize}[nosep,leftmargin=*]
+  \item \textbf{Two-hop graph:} gives the best small-object AP (0.2388) but is $0.25\pp$ lower overall (n.s.) and slower, 17.35 ms versus 14.28 ms.
+  \item \textbf{Semantic $k$NN edges:} connecting each cell to the top-$k$ cosine-similar RGB cells costs 35.3 GB of VRAM without beating the local window.
+  \item \textbf{Wider graph ($d=192$):} overfits and is significantly worse ($-0.75\pp$); the compact $d=128$ generalises best.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/ablation_ci.png}
+\caption{Paired bootstrap differences in AP (pp, 95\% CI) on the test split.}
+\label{fig:ci}
+\end{figure}
+
+\subsection{What the Teacher Corrects}
+Fig.~\ref{fig:delta} visualises a night-time scene. RGB misses unlit cars while IR preserves their heat signatures. The cross-modal attention map and the mean $|\Delta|$ map at $P_3$ show that the graph correction concentrates on vehicle locations. This spatially sparse $\Delta$ is exactly the quantity that the IR-only student is trained to predict.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/delta_viz.png}
+\caption{Night-time example: IR with ground truth, RGB, cross-modal attention mass at $P_3$, mean $|\Delta|$ at $P_3$, and detections.}
+\label{fig:delta}
+\end{figure}
+
+\subsection{IR-Only Student Distillation (Preliminary)}
+Table~\ref{tab:distill} reports distillation into students that take only IR input at test time, on the 1{,}469-image validation split. DecomposedKD improves the YOLO12n student by $0.99\pp$ AP50 and $0.76\pp$ AP over ground-truth supervision alone. For YOLO12s, DecomposedKD is $0.72\pp$ AP50 better than direct feature KD (0.8421 vs.\ 0.8349), consistent with the argument that direct matching mixes the IR feature and the correction. The best student remains $2.3\pp$ AP below the teacher (0.6254 vs.\ 0.6484). These are validation-split results; a test-split evaluation of the students is part of the planned work.
+
+\begin{table}[t]
+\centering\small
+\caption{Distillation into IR-only students (1{,}469-image validation split).}
+\label{tab:distill}
+\begin{tabular}{@{}l l c c l@{}}
+\toprule
+Student & Method & mAP50 & mAP50-95 & Comment\\
+\midrule
+YOLO12n (IR-only) & None (GT supervised) & 0.8210 & 0.6075 & Baseline (nano)\\
+YOLO12n (IR-only) & DecomposedKD & 0.8309 & 0.6151 & $+0.99$ AP50 / $+0.76$ AP\\
+YOLO12s (IR-only) & Direct feature KD & 0.8349 & 0.6229 & Mixes $\Fir$ and $\Delta$\\
+YOLO12s (IR-only) & DecomposedKD & 0.8421 & 0.6254 & $+0.72$ AP50 over direct KD\\
+\midrule
+WG-Fusion teacher & Paired RGB+IR & 0.8580 & 0.6484 & Teacher upper bound\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cost}
+On an A100 (FP32, batch 1), the IR-only YOLO12s runs in 6.97 ms and the WG-Fusion teacher in 14.28 ms ($2.05\times$); the two-hop variant takes 17.35 ms. A single-stream IR-only student therefore recovers the full speed of the baseline detector, while the distillation experiments above show how much of the teacher's accuracy it retains.
+
+%==========================================================
+\section{Discussion and Limitations}
+%==========================================================
+\textbf{Where the gain comes from.} Mid-level fusion at $P_3$--$P_5$ helps, input-level fusion hurts and box-level fusion barely helps. The IR-anchored design, which keeps IR as the base and adds a gated correction, gives robustness to RGB corruption that plain concatenation lacks.
+\textbf{Limitations.} (i)~A second seed is reported only for WG-Fusion, and the seed-to-seed spread is comparable to its margin over concatenation. (ii)~We do not isolate the effect of the graph structure from the IR-anchored residual form. (iii)~Comparisons with published methods mix protocols, and the validation-split numbers are optimistic relative to the test split because checkpoints are chosen on it (Section~\ref{sec:splits}). (iv)~The distillation results are preliminary, on the validation split only, and the student remains $2.3\pp$ AP below the teacher. (v)~Latency numbers are FP32 measurements on one GPU; edge deployment has not been measured.
+
+%==========================================================
+\section{Planned Work}
+\label{sec:planned}
+%==========================================================
+\begin{enumerate}[nosep,leftmargin=*]
+  \item \textbf{Two-stage proxy and KD loss.} Bridge the remaining $2.3\pp$ validation-AP gap between the best student and the teacher (0.6254 vs.\ 0.6484) through proxy pre-training and combined logit-and-feature distillation.
+  \item \textbf{Cross-dataset and weather stress.} Validate the distilled IR-only students on FLIR and M3FD, and under synthetic fog, blur and shift.
+  \item \textbf{Edge TensorRT benchmarking.} Export INT8/FP16 TensorRT engines and measure real-time FPS on edge GPUs.
+\end{enumerate}
+
+%==========================================================
+\section{Conclusion}
+%==========================================================
+We studied how to use paired RGB data to build a stronger and faster IR-only vehicle detector. WG-Fusion fuses RGB into IR at $P_3$--$P_5$ with local-window graph attention and an IR-anchored, near-identity residual. On the 8{,}980-image test split it improves AP by $2.08\pp$ over an IR-only detector, whereas early fusion loses $10.2\pp$ and late fusion gains $0.11\pp$; it degrades more gracefully than concatenation when RGB is blurred or blacked out; and its clean $\Fir+\Delta$ structure supports decomposed distillation into IR-only students, which already reach 0.8421 AP50 / 0.6254 AP on the validation split with single-stream latency. Larger seed studies, a stronger distillation loss, cross-dataset tests and TensorRT deployment are the next steps.
+
+%==========================================================
+\begin{thebibliography}{9}\small
+\bibitem{infranet} InfraNet. ECCV 2026. arXiv:2607.03795. \url{https://arxiv.org/html/2607.03795v1}
+\bibitem{wavemamba} WaveMamba. ICCV 2025.
+\bibitem{decomkd} Liu and Zhang. Multimodal Decomposed Distillation for Thermal Object Detection (DecomKD). ACM Multimedia 2025.
+\bibitem{yolov12} Y.~Tian, Q.~Ye, and D.~Doermann. YOLOv12: Attention-Centric Real-Time Object Detectors. arXiv:2502.12524, 2025.
+\bibitem{rtdetrv4} RT-DETRv4 / YOLOv12 reference for COCO speed--accuracy figures. arXiv:2510.25257. \url{https://arxiv.org/html/2510.25257v2}
+\bibitem{fpn} T.-Y.~Lin, P.~Doll\'ar, R.~Girshick, K.~He, B.~Hariharan, and S.~Belongie. Feature Pyramid Networks for Object Detection. CVPR 2017.
+\bibitem{gat} P.~Veli\v{c}kovi\'c, G.~Cucurull, A.~Casanova, A.~Romero, P.~Li\`o, and Y.~Bengio. Graph Attention Networks. ICLR 2018.
+\bibitem{dronevehicle} Y.~Sun, B.~Cao, P.~Zhu, and Q.~Hu. Drone-based RGB-Infrared Cross-Modality Vehicle Detection via Uncertainty-Aware Learning. IEEE TCSVT, 2022.
+\end{thebibliography}
+
+\end{document}
