@@ -1,0 +1,9 @@
+# Experiment 12 local state and artifacts (never committed).
+logs/
+runs/
+results/
+configs/
+refs/
+__pycache__/
+*.pyc
+.pytest_cache/
