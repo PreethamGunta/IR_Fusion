@@ -37,6 +37,9 @@ import queue_runner as qr  # noqa: E402
 
 ENV = {**os.environ, **qr.env_map(), "DIRKD_KD_LOG_EVERY": "1"}
 ENV["PYTHONPATH"] = f"{EXP / 'src'}:{ENV.get('PYTHONPATH', '')}"
+# The smoke is CPU-only.  Hide the GPU entirely so a site daemon that kills
+# non-srun GPU processes cannot see (or kill) it while a user job is running.
+ENV["CUDA_VISIBLE_DEVICES"] = ""
 SMOKE = EXP / "logs" / "smoke"
 STAMP = time.strftime("%H%M%S")
 
