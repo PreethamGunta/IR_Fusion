@@ -55,6 +55,23 @@ def test_blocked_item_returns_4(tmp_path):
     assert not d1.exists()
 
 
+def test_missing_external_ref_is_not_a_broken_queue(tmp_path):
+    d1 = tmp_path / "later.done"
+    ext = EXP / "refs" / "does_not_exist" / "weights" / "best.pt"
+    items = [item("waits_for_checkpoint", 1, d1, requires=[str(ext)],
+                  cmd=f"touch {d1}")]
+    q = tmp_path / "q.yaml"
+    q.write_text(yaml.safe_dump({"items": items}))
+    env = os.environ.copy()
+    env["CHAIN_DIR"] = str(tmp_path / "chain")
+    env["JOB_END_EPOCH"] = str(int(time.time()) + 3600)
+    p = subprocess.run([sys.executable, str(RUNNER), "--queue", str(q),
+                        "--status", str(tmp_path / "STATUS.md"), "--dry-run"],
+                       env=env, cwd=str(REPO), capture_output=True, text=True)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert "external" in p.stdout
+
+
 def test_time_guard_returns_3_without_running(tmp_path):
     d1 = tmp_path / "long.done"
     items = [item("long", 1, d1, cmd=f"touch {d1}", kind="train", est=10.0)]

@@ -78,6 +78,14 @@ def resolve_path(value: str, env: dict) -> Path:
     return q if q.is_absolute() else (REPO / q).resolve()
 
 
+def is_external(path: Path, env: dict) -> bool:
+    """A checkpoint/handoff that a human or another node must provide."""
+    handoff = Path(env["HANDOFF"]).resolve()
+    refs = (EXP / "refs").resolve()
+    p = path.resolve()
+    return p == handoff or handoff in p.parents or p == refs or refs in p.parents
+
+
 def load(path: Path) -> list[dict]:
     data = yaml.safe_load(path.read_text()) or {}
     items = data.get("items") or []
@@ -171,12 +179,11 @@ def main() -> int:
         dones = {resolve_path(it["done"], env) for it in items}
         broken = []
         optional_broken = []
-        handoff = Path(env["HANDOFF"])
         for it in items:
             for req in it["requires"]:
                 p = resolve_path(req, env)
                 if not p.exists() and p not in dones:
-                    if handoff in p.parents or p == handoff:
+                    if is_external(p, env):
                         optional_broken.append((it["id"], f"external {p}"))
                     elif it.get("optional"):
                         optional_broken.append((it["id"], str(p)))
