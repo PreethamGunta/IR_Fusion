@@ -22,7 +22,8 @@ sys.path.insert(0, str(EXP / "src"))
 
 from dirkd import paths  # noqa: E402
 
-SCRATCH = Path(os.environ.get("DIRKD_TMP", "/tmp")) / "kx7_dirkd_tests"
+SCRATCH = (Path(os.environ.get("DIRKD_TMP", "/tmp"))
+           / f"kx7_dirkd_tests_{os.getuid()}")
 
 NAMES = """nc: 5
 names:
