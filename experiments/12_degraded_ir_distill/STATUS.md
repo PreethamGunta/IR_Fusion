@@ -10,7 +10,7 @@ Last updated: 2026-12-04 (session 2). Update after every queue item and daily.
 | GPUs on node | 3 (shared; `salloc --gres=gpu:1`) |
 | torch build | `torch 2.14.0+cu126`, `torchvision 0.29.0+cu126`, `ultralytics 8.4.138`, pycocotools present |
 | python | `/home2/home/preetham_g/.conda/envs/gateir/bin/python` (3.11.16) |
-| `r = t_node / 2.4 min` | **PENDING** — the timing item (`p0a_day0`) has not run |
+| `r = t_node / 2.4 min` | **PENDING on this node**; node 1 measured **r = 0.693** on this cluster (1.663 min/epoch, P3 timing). `p0a_day0` confirms it on the run node. |
 | `t_kd` (fused 9-ch epoch) | **PENDING** — recorded automatically by `p0d` from `smoke_c_e2` |
 | expected `r` band on Ada | 1.1–1.4 |
 
@@ -132,10 +132,11 @@ Any arm whose median lands outside [0.05, 2] is flagged here before continuing.
 1. **Submit go-ahead.** Everything is prepared; nothing has been submitted and
    no tmux session was created. Tell me to submit (or submit the two commands in
    §2 yourself).
-2. **Reproduction gate still open.** `tcorrupt` is now frozen (API 1.0), but
-   node 1's `reports/P3_harness_repro.md` does not exist, so the E00
-   reproduction gate in §2.9 is **not yet satisfied**; no corrupted number is
-   trustworthy until it is. The shim never falls back to the stub implicitly.
+2. **Reproduction gate PASSED.** Node 1's `reports/P3_harness_repro.md` (gate
+   PASS) records E00 val **0.587382** (target 0.58757 ±0.0005), test **0.578286**
+   (target 0.57828 ±0.0002) and paired square **0.588333** on this cluster with
+   the frozen `params_sha/split_sha`. Params are not locked yet (week-2
+   calibration); the shim never falls back to the stub implicitly.
 3. **Dual-IR teacher (`cp`) missing.** Node 1 must hand off
    `$HANDOFF/node1/dual_ir_e14/weights/best.pt`. Until then `cp` items are
    blocked (exit 4) and the `c` vs `cp` contrast cannot run; `e` (probe) is

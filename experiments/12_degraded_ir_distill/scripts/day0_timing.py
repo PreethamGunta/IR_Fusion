@@ -24,14 +24,25 @@ PY = sys.executable
 
 
 def tests() -> dict:
-    cmd = [PY, "-m", "pytest",
-           str(REPO / "experiments/09_graph_fusion/tests"),
-           str(REPO / "experiments/10_ir_distillation/tests"), "-q"]
-    p = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True)
-    log = EXP / "logs" / "tests.txt"
-    log.write_text("$ " + " ".join(cmd) + "\n\n" + p.stdout + "\n" + p.stderr)
-    tail = (p.stdout.strip().splitlines() or [""])[-1]
-    return {"returncode": p.returncode, "summary": tail,
+    """Run each legacy suite from its own experiment directory.
+
+    Some 09 tests use relative ``configs/`` paths; running from the repo root
+    makes one of them fail for cwd reasons only.  Node 1 runs them from their
+    experiment dirs; we do the same and record both results.
+    """
+    out = {}
+    chunks = []
+    rc_all = 0
+    for name in ("09_graph_fusion", "10_ir_distillation"):
+        exp = REPO / "experiments" / name
+        cmd = [PY, "-m", "pytest", "tests", "-q"]
+        p = subprocess.run(cmd, cwd=exp, capture_output=True, text=True)
+        rc_all = max(rc_all, p.returncode)
+        summary = (p.stdout.strip().splitlines() or [""])[-1]
+        out[name] = {"returncode": p.returncode, "summary": summary}
+        chunks.append(f"## {name}\n$ {' '.join(cmd)}\n\n{p.stdout}\n{p.stderr}")
+    (EXP / "logs" / "tests.txt").write_text("\n\n".join(chunks))
+    return {"returncode": rc_all, "suites": out,
             "quarantined_v1_note": "test_unified.py failures are quarantined"}
 
 
