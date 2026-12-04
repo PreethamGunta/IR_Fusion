@@ -42,7 +42,16 @@ trap 'resubmit' TERM
 exec 9>"$CHAIN_DIR/queue.lock"
 flock -n 9 || { echo "another queue runner holds the lock; exiting"; exit 0; }
 
-"$PY" "$EXP/scripts/queue_runner.py" --queue "$EXP/slurm/queue_n2.yaml" --status "$EXP/STATUS.md" &
+if [[ "${DIRKD_UNDER_SRUN:-}" != "1" ]]; then
+  # The site daemon kills GPU processes that are not inside an srun step.
+  # Put the whole queue runner (and every trainer/eval it spawns) in a step.
+  SRUN_ARGS=${SRUN_ARGS:---ntasks=1 --cpus-per-task=${SLURM_CPUS_PER_TASK:-16} --gres=gpu:1}
+  # shellcheck disable=SC2086
+  srun --jobid="$SLURM_JOB_ID" $SRUN_ARGS --export=ALL \
+       "$PY" "$EXP/scripts/queue_runner.py" --queue "$EXP/slurm/queue_n2.yaml" --status "$EXP/STATUS.md" &
+else
+  "$PY" "$EXP/scripts/queue_runner.py" --queue "$EXP/slurm/queue_n2.yaml" --status "$EXP/STATUS.md" &
+fi
 CHILD=$!
 while kill -0 "$CHILD" 2>/dev/null; do wait "$CHILD"; done
 wait "$CHILD"; RC=$?
