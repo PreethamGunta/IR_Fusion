@@ -96,7 +96,9 @@ def teacher_for(role: str, seed: int, override: str | None) -> Path:
 def student_ckpt(name: str) -> Path:
     p = REPO / "models" / "pretrained" / f"{name}.pt"
     if not p.exists():
-        raise SystemExit(f"missing student checkpoint {p}")
+        print(f"[train_student] BLOCKED: missing student checkpoint {p}. "
+              "Run bootstrap_node.py --download or copy it in.", file=sys.stderr)
+        raise SystemExit(4)
     return p
 
 
