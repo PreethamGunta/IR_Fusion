@@ -220,10 +220,15 @@ def main() -> None:
 
     # 4. no machine-specific paths in tracked code/queue -----------------
     try:
-        files = subprocess.check_output(
-            ["git", "-C", str(REPO), "ls-files", "--cached", "--others",
-             "--exclude-standard", "--", "experiments/12_degraded_ir_distill"],
-            text=True).splitlines()
+        try:
+            files = subprocess.check_output(
+                ["git", "-C", str(REPO), "ls-files", "--cached", "--others",
+                 "--exclude-standard", "--", "experiments/12_degraded_ir_distill"],
+                text=True).splitlines()
+        except Exception:
+            files = [str(p.relative_to(REPO)) for p in EXP.rglob("*")
+                     if p.is_file() and "__pycache__" not in p.parts
+                     and p.suffix in {".py", ".yaml", ".yml", ".sbatch", ".sh"}]
         bad = []
         for f in files:
             if not f.endswith((".py", ".yaml", ".yml", ".sbatch", ".sh")):
