@@ -69,6 +69,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/gt_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm gt --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/gt_yolo12s_s0_e100
@@ -92,6 +93,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/A2b_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm A2b --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/A2b_yolo12s_s0_e100
@@ -115,6 +117,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/A2c_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm A2c --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/A2c_yolo12s_s0_e100
@@ -138,6 +141,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/A2d_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm A2d --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/A2d_yolo12s_s0_e100
@@ -172,7 +176,7 @@ items:
   est_a100_h: 13.4
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/gates/A2_choice.json
-  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/day0_done
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/a2_extra_done
   cmd: ARM=$("$PY" -c "import json;print(json.load(open('/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/gates/A2_choice.json'))['arm'])")
     && "$PY" "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/scripts/train_student.py" --arm "$ARM"
@@ -185,6 +189,7 @@ items:
   est_a100_h: 13.4
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/gt_yolo12s_s0_e100/DONE
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/gt_extra_done
   cmd: '"$PY" "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/scripts/train_student.py" --arm gt
     --seed 1 --epochs 100 && "$PY" "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/scripts/train_student.py"
@@ -196,6 +201,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 0 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e60
@@ -220,6 +226,7 @@ items:
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm b --seed 0 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60
@@ -244,6 +251,7 @@ items:
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
   - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm c --seed 0 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e60
@@ -290,6 +298,7 @@ items:
   est_a100_h: 4.0
   requires:
   - ${HANDOFF}/node1/dual_ir_e14/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm cp --seed 0 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e60
@@ -313,6 +322,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm e --seed 0 --epochs 60 --student yolo12s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e60
@@ -336,6 +346,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 1 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e60
@@ -359,6 +370,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm b --seed 1 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60
@@ -382,6 +394,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm c --seed 1 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e60
@@ -405,6 +418,7 @@ items:
   est_a100_h: 4.0
   requires:
   - ${HANDOFF}/node1/dual_ir_e14/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm cp --seed 1 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e60
@@ -428,6 +442,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm e --seed 1 --epochs 60 --student yolo12s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e60
@@ -451,6 +466,7 @@ items:
   est_a100_h: 4.0
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e60/DONE
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm f2 --seed 0 --epochs 60 --student yolo12s --teacher-ckpt "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e60/weights/best.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e60
@@ -474,6 +490,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s0_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm placebo --seed 0 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s0_e60
@@ -497,6 +514,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s1_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm placebo --seed 1 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s1_e60
@@ -520,6 +538,7 @@ items:
   est_a100_h: 4.0
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60/DONE
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s0_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm born_again --seed 0 --epochs 60 --student yolo12s --teacher-ckpt "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60/weights/best.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s0_e60
@@ -543,6 +562,7 @@ items:
   est_a100_h: 4.0
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60/DONE
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s1_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm born_again --seed 1 --epochs 60 --student yolo12s --teacher-ckpt "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60/weights/best.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s1_e60
@@ -566,6 +586,7 @@ items:
   est_a100_h: 4.0
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100/DONE
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s2_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm born_again --seed 2 --epochs 60 --student yolo12s --teacher-ckpt "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100/weights/best.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s2_e60
@@ -589,6 +610,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s0_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm u_eccv --seed 0 --epochs 60 --student yolo12s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s0_e60
@@ -612,6 +634,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s1_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm u_eccv --seed 1 --epochs 60 --student yolo12s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s1_e60
@@ -635,6 +658,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s2_e60/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm u_eccv --seed 2 --epochs 60 --student yolo12s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s2_e60
@@ -658,6 +682,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams0p5/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm b --seed 0 --epochs 60 --student yolo12s --lambda-scale 0.5'
   rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams0p5
@@ -681,6 +706,7 @@ items:
   est_a100_h: 4.0
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams2p0/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm b --seed 0 --epochs 60 --student yolo12s --lambda-scale 2.0'
   rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams2p0
@@ -704,6 +730,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e150/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 0 --epochs 150 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e150
@@ -727,6 +754,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e150/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 1 --epochs 150 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e150
@@ -750,6 +778,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 0 --epochs 200 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200
@@ -773,6 +802,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e100
@@ -796,6 +826,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 1 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e100
@@ -819,6 +850,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s2_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 2 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s2_e100
@@ -842,6 +874,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s3_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 3 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s3_e100
@@ -865,6 +898,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s4_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 4 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s4_e100
@@ -888,6 +922,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm b --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e100
@@ -911,6 +946,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm b --seed 1 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e100
@@ -934,6 +970,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm b --seed 2 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100
@@ -957,6 +994,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s3_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm b --seed 3 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s3_e100
@@ -980,6 +1018,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s4_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm b --seed 4 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s4_e100
@@ -1003,6 +1042,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm e --seed 0 --epochs 100 --student yolo12s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e100
@@ -1026,6 +1066,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm e --seed 1 --epochs 100 --student yolo12s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e100
@@ -1049,6 +1090,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s2_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm e --seed 2 --epochs 100 --student yolo12s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s2_e100
@@ -1072,6 +1114,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s3_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm e --seed 3 --epochs 100 --student yolo12s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s3_e100
@@ -1095,6 +1138,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s4_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm e --seed 4 --epochs 100 --student yolo12s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s4_e100
@@ -1119,6 +1163,7 @@ items:
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
   - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm c --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e100
@@ -1143,6 +1188,7 @@ items:
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
   - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm c --seed 1 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e100
@@ -1167,6 +1213,7 @@ items:
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
   - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s2_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm c --seed 2 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s2_e100
@@ -1190,6 +1237,7 @@ items:
   est_a100_h: 6.7
   requires:
   - ${HANDOFF}/node1/dual_ir_e14/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm cp --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e100
@@ -1213,6 +1261,7 @@ items:
   est_a100_h: 6.7
   requires:
   - ${HANDOFF}/node1/dual_ir_e14/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm cp --seed 1 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e100
@@ -1236,6 +1285,7 @@ items:
   est_a100_h: 6.7
   requires:
   - ${HANDOFF}/node1/dual_ir_e14/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s2_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm cp --seed 2 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s2_e100
@@ -1259,6 +1309,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/f1_teacher_yolo12m_s0_e100/DONE
   cmd: '"$PY" "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a
     --seed 0 --epochs 100 --student yolo12m --name f1_teacher_yolo12m_s0_e100'
@@ -1269,6 +1320,7 @@ items:
   est_a100_h: 6.7
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/f1_teacher_yolo12m_s0_e100/DONE
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/f1_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm f1 --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/f1_yolo12s_s0_e100
@@ -1292,6 +1344,7 @@ items:
   est_a100_h: 6.7
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/f1_teacher_yolo12m_s0_e100/DONE
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/f1_yolo12s_s1_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm f1 --seed 1 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/f1_yolo12s_s1_e100
@@ -1315,6 +1368,7 @@ items:
   est_a100_h: 6.7
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e100/DONE
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm f2 --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e100
@@ -1338,6 +1392,7 @@ items:
   est_a100_h: 6.7
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e100/DONE
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s1_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm f2 --seed 1 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s1_e100
@@ -1361,6 +1416,7 @@ items:
   est_a100_h: 6.7
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/a_yolo12s_s2_e100/DONE
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s2_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm f2 --seed 2 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s2_e100
@@ -1384,6 +1440,7 @@ items:
   est_a100_h: 6.7
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/a_yolo12s_s3_e100/DONE
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s3_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm f2 --seed 3 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s3_e100
@@ -1407,6 +1464,7 @@ items:
   est_a100_h: 6.7
   requires:
   - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/a_yolo12s_s4_e100/DONE
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s4_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm f2 --seed 4 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s4_e100
@@ -1430,6 +1488,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/d_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm d --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/d_yolo12s_s0_e100
@@ -1453,6 +1512,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/g_yolo12s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm g --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/g_yolo12s_s0_e100
@@ -1476,6 +1536,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/g_yolo12s_s1_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm g --seed 1 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/g_yolo12s_s1_e100
@@ -1499,6 +1560,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/g_yolo12s_s2_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm g --seed 2 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/g_yolo12s_s2_e100
@@ -1522,6 +1584,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo26s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 0 --epochs 100 --student yolo26s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo26s_s0_e100
@@ -1545,6 +1608,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo26s_s1_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 1 --epochs 100 --student yolo26s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo26s_s1_e100
@@ -1568,6 +1632,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/a_yolo26s_s2_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 2 --epochs 100 --student yolo26s'
   rundir: experiments/12_degraded_ir_distill/runs/a_yolo26s_s2_e100
@@ -1591,6 +1656,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/b_yolo26s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm b --seed 0 --epochs 100 --student yolo26s'
   rundir: experiments/12_degraded_ir_distill/runs/b_yolo26s_s0_e100
@@ -1614,6 +1680,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/b_yolo26s_s1_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm b --seed 1 --epochs 100 --student yolo26s'
   rundir: experiments/12_degraded_ir_distill/runs/b_yolo26s_s1_e100
@@ -1637,6 +1704,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/b_yolo26s_s2_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm b --seed 2 --epochs 100 --student yolo26s'
   rundir: experiments/12_degraded_ir_distill/runs/b_yolo26s_s2_e100
@@ -1660,6 +1728,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/e_yolo26s_s0_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm e --seed 0 --epochs 100 --student yolo26s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/e_yolo26s_s0_e100
@@ -1683,6 +1752,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/e_yolo26s_s1_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm e --seed 1 --epochs 100 --student yolo26s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/e_yolo26s_s1_e100
@@ -1706,6 +1776,7 @@ items:
   est_a100_h: 6.7
   requires:
   - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done
   done: experiments/12_degraded_ir_distill/runs/e_yolo26s_s2_e100/DONE
   cmd: '"$PY" "$EXP/scripts/train_student.py" --arm e --seed 2 --epochs 100 --student yolo26s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
   rundir: experiments/12_degraded_ir_distill/runs/e_yolo26s_s2_e100

@@ -30,6 +30,7 @@ EXP11 = "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py"
 H = {"setup": 0.5, "screen": 4.0, "full": 6.7, "eval_full": 0.75,
      "eval_short": 0.45, "cpu": 0.2, "probe": 6.0, "mc": 1.0,
      "pilotA": 5.0, "pilotE1": 0.2, "smoke": 0.6}
+SMOKE = f"{EXP}/logs/smoke_done"
 
 ITEMS: list[dict] = []
 
@@ -64,7 +65,11 @@ def train(arm, seed, epochs, prio, requires, *, student="yolo12s",
     if extra:
         parts.append(extra)
     est = H["screen"] if epochs <= 60 else H["full"]
-    add(f"train_{name}", prio, kind, est, requires,
+    reqs = list(requires)
+    if epochs > 2 and SMOKE not in reqs:
+        # never start a full run before the 2-epoch gt + 9-channel KD smoke
+        reqs.append(SMOKE)
+    add(f"train_{name}", prio, kind, est, reqs,
         f"experiments/12_degraded_ir_distill/runs/{name}/DONE",
         " ".join(parts),
         f"experiments/12_degraded_ir_distill/runs/{name}")
@@ -137,14 +142,14 @@ add("p2_a2_choice", 860, "cpu", H["cpu"],
     f"{EXP}/results/gates/A2_choice.json",
     f"\"$PY\" \"{EXP}/scripts/decide_a2.py\" --out \"{EXP}/results/gates/A2_choice.json\"")
 add("p2_a2_extra", 850, "train", H["full"] * 2,
-    [f"{EXP}/results/gates/A2_choice.json", f"{EXP}/logs/day0_done"],
+    [f"{EXP}/results/gates/A2_choice.json", SMOKE],
     f"{EXP}/logs/a2_extra_done",
     f"ARM=$(\"$PY\" -c \"import json;print(json.load(open('{EXP}/results/gates/A2_choice.json'))['arm'])\") && "
     f"\"$PY\" \"{EXP}/scripts/train_student.py\" --arm \"$ARM\" --seed 1 --epochs 100 && "
     f"\"$PY\" \"{EXP}/scripts/train_student.py\" --arm \"$ARM\" --seed 2 --epochs 100 && "
     f"touch \"{EXP}/logs/a2_extra_done\"")
 add("p2_gt_extra", 845, "train", H["full"] * 2,
-    [f"{EXP}/runs/gt_yolo12s_s0_e100/DONE"],
+    [f"{EXP}/runs/gt_yolo12s_s0_e100/DONE", SMOKE],
     f"{EXP}/logs/gt_extra_done",
     f"\"$PY\" \"{EXP}/scripts/train_student.py\" --arm gt --seed 1 --epochs 100 && "
     f"\"$PY\" \"{EXP}/scripts/train_student.py\" --arm gt --seed 2 --epochs 100 && "
@@ -245,7 +250,7 @@ for arm, seeds in FULL_SEEDS.items():
 # ---------------------------------------------------------------------------
 # P9: non-privileged teachers
 # ---------------------------------------------------------------------------
-add("p9_f1_teacher", 650, "train", H["full"], [CFG_IR],
+add("p9_f1_teacher", 650, "train", H["full"], [CFG_IR, SMOKE],
     f"{EXP}/runs/f1_teacher_yolo12m_s0_e100/DONE",
     f"\"$PY\" \"{EXP}/scripts/train_student.py\" --arm a --seed 0 --epochs 100 "
     f"--student yolo12m --name f1_teacher_yolo12m_s0_e100")
