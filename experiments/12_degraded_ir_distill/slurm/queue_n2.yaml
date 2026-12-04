@@ -22,7 +22,7 @@ items:
   rundir: ''
 - id: p1_pilot_A
   prio: 980
-  kind: cpu
+  kind: eval
   est_a100_h: 5.0
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
@@ -491,6 +491,29 @@ items:
     --preds-dir "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/preds/placebo_yolo12s_s0_e60/val"
     --workers 16'
   rundir: ''
+- id: train_placebo_yolo12s_s1_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  done: experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s1_e60/DONE
+  cmd: '"$PY" "$EXP/scripts/train_student.py" --arm placebo --seed 1 --epochs 60 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s1_e60
+- id: eval_placebo_yolo12s_s1_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s1_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  done: /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/placebo_yolo12s_s1_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s1_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/placebo_yolo12s_s1_e60_val_sev135.json"
+    --preds-dir "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/preds/placebo_yolo12s_s1_e60/val"
+    --workers 16'
+  rundir: ''
 - id: train_born_again_yolo12s_s0_e60
   prio: 900
   kind: train
@@ -514,6 +537,52 @@ items:
     --preds-dir "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/preds/born_again_yolo12s_s0_e60/val"
     --workers 16'
   rundir: ''
+- id: train_born_again_yolo12s_s1_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60/DONE
+  done: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s1_e60/DONE
+  cmd: '"$PY" "$EXP/scripts/train_student.py" --arm born_again --seed 1 --epochs 60 --student yolo12s --teacher-ckpt "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60/weights/best.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s1_e60
+- id: eval_born_again_yolo12s_s1_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s1_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  done: /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s1_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s1_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s1_e60_val_sev135.json"
+    --preds-dir "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/preds/born_again_yolo12s_s1_e60/val"
+    --workers 16'
+  rundir: ''
+- id: train_born_again_yolo12s_s2_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100/DONE
+  done: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s2_e60/DONE
+  cmd: '"$PY" "$EXP/scripts/train_student.py" --arm born_again --seed 2 --epochs 60 --student yolo12s --teacher-ckpt "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100/weights/best.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s2_e60
+- id: eval_born_again_yolo12s_s2_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s2_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  done: /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s2_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s2_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s2_e60_val_sev135.json"
+    --preds-dir "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/preds/born_again_yolo12s_s2_e60/val"
+    --workers 16'
+  rundir: ''
 - id: train_u_eccv_yolo12s_s0_e60
   prio: 900
   kind: train
@@ -535,6 +604,52 @@ items:
     --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
     --out "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s0_e60_val_sev135.json"
     --preds-dir "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/preds/u_eccv_yolo12s_s0_e60/val"
+    --workers 16'
+  rundir: ''
+- id: train_u_eccv_yolo12s_s1_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  done: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s1_e60/DONE
+  cmd: '"$PY" "$EXP/scripts/train_student.py" --arm u_eccv --seed 1 --epochs 60 --student yolo12s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s1_e60
+- id: eval_u_eccv_yolo12s_s1_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s1_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  done: /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s1_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s1_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s1_e60_val_sev135.json"
+    --preds-dir "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/preds/u_eccv_yolo12s_s1_e60/val"
+    --workers 16'
+  rundir: ''
+- id: train_u_eccv_yolo12s_s2_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  done: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s2_e60/DONE
+  cmd: '"$PY" "$EXP/scripts/train_student.py" --arm u_eccv --seed 2 --epochs 60 --student yolo12s --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s2_e60
+- id: eval_u_eccv_yolo12s_s2_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s2_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  done: /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s2_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s2_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s2_e60_val_sev135.json"
+    --preds-dir "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/preds/u_eccv_yolo12s_s2_e60/val"
     --workers 16'
   rundir: ''
 - id: train_b_yolo12s_s0_e60_lams0p5
@@ -627,6 +742,29 @@ items:
     --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
     --out "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e150_val_sev135.json"
     --preds-dir "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/preds/a_yolo12s_s1_e150/val"
+    --workers 16'
+  rundir: ''
+- id: train_a_yolo12s_s0_e200
+  prio: 889
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200/DONE
+  cmd: '"$PY" "$EXP/scripts/train_student.py" --arm a --seed 0 --epochs 200 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200
+- id: eval_a_yolo12s_s0_e200_sev135
+  prio: 888
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  done: /home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e200_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e200_val_sev135.json"
+    --preds-dir "/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/preds/a_yolo12s_s0_e200/val"
     --workers 16'
   rundir: ''
 - id: train_a_yolo12s_s0_e100

@@ -73,7 +73,10 @@ def main() -> None:
     probe = ProbeBank.load(args.probe, map_location=device).to(device).eval()
 
     grid: dict = {}
-    conditions = [(f, s) for f in tc.FAMILIES for s in tc.SEVERITIES]
+    # S2_crossover is box-aware (A5: a stress row, not a primary metric); the
+    # primary V_hat grid therefore excludes it rather than inventing boxes.
+    families = [f for f in tc.FAMILIES if f not in tc.BOX_AWARE]
+    conditions = [(f, s) for f in families for s in tc.SEVERITIES]
     for fam, sev in conditions:
         cond = f"fam:{fam}:sev:{sev}"
         sums = np.zeros(3, dtype=np.float64)
@@ -117,7 +120,9 @@ def main() -> None:
         "split": args.split, "images": len(imgs),
         "params_sha": tc.PARAMS_SHA, "tcorrupt": tc.describe(),
         "grid": grid,
-        "note": "V_hat = mean(exp(logvar)/v_l); higher = less recoverable",
+        "excluded_box_aware": list(tc.BOX_AWARE),
+        "note": "V_hat = mean(exp(logvar)/v_l); higher = less recoverable. "
+                "S2_crossover is excluded (A5 stress row).",
     }
     p = Path(args.out)
     p.parent.mkdir(parents=True, exist_ok=True)

@@ -101,7 +101,7 @@ add("p0b_smoke", 990, "setup", H["smoke"], [f"{EXP}/logs/day0_done"],
 # ---------------------------------------------------------------------------
 # P1 / P4: pilots
 # ---------------------------------------------------------------------------
-add("p1_pilot_A", 980, "cpu", H["pilotA"], [E14, GT],
+add("p1_pilot_A", 980, "eval", H["pilotA"], [E14, GT],
     f"{EXP}/results/pilot_A.json",
     f"PYTHONPATH=\"{EXP}/src\" \"$PY\" -m dirkd.pilot_a --teacher-ckpt \"{E14}\" "
     f"--data \"{CFG_IR}\" --rgb-yaml \"{CFG_RGB}\" --gt \"{GT}\" "
@@ -189,9 +189,16 @@ screens = [
     ("f2", 0, [f"{EXP}/runs/a_yolo12s_s0_e60/DONE"], None,
      f"{EXP}/runs/a_yolo12s_s0_e60/weights/best.pt"),
     ("placebo", 0, [E00], None, None),
+    ("placebo", 1, [E00], None, None),
     ("born_again", 0, [f"{EXP}/runs/b_yolo12s_s0_e60/DONE"], None,
      f"{EXP}/runs/b_yolo12s_s0_e60/weights/best.pt"),
+    ("born_again", 1, [f"{EXP}/runs/b_yolo12s_s1_e60/DONE"], None,
+     f"{EXP}/runs/b_yolo12s_s1_e60/weights/best.pt"),
+    ("born_again", 2, [f"{EXP}/runs/b_yolo12s_s2_e100/DONE"], None,
+     f"{EXP}/runs/b_yolo12s_s2_e100/weights/best.pt"),
     ("u_eccv", 0, [PROBE], PROBE, None),
+    ("u_eccv", 1, [PROBE], PROBE, None),
+    ("u_eccv", 2, [PROBE], PROBE, None),
 ]
 for arm, seed, reqs, probe, teacher in screens:
     name = train(arm, seed, 60, 900, list(reqs),
@@ -207,6 +214,11 @@ name = train("a", 0, 150, 893, [CFG_IR], name="a_yolo12s_s0_e150")
 evaluate(name, 892)
 name = train("a", 1, 150, 891, [CFG_IR], name="a_yolo12s_s1_e150")
 evaluate(name, 890)
+
+# A6 recoverable-headroom pilot (week 3): arm (a) at 2x epochs.  The
+# YOLO12m-with-the-same-augmentation half of A6 is the P9 f1 teacher run.
+name = train("a", 0, 200, 889, [CFG_IR], name="a_yolo12s_s0_e200")
+evaluate(name, 888)
 
 # ---------------------------------------------------------------------------
 # P8: full budget (100 ep)

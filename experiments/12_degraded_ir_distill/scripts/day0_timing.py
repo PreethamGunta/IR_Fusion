@@ -35,11 +35,11 @@ def tests() -> dict:
             "quarantined_v1_note": "test_unified.py failures are quarantined"}
 
 
-def timing() -> dict:
+def timing(project: Path | None = None, name: str = "timing_e00",
+           reuse_ok: bool = False) -> dict:
     import torch
 
-    name = "timing_e00"
-    project = EXP / "runs"
+    project = project or (EXP / "runs")
     cmd = [PY, str(REPO / "experiments/09_graph_fusion/scripts/train_unified_v2.py"),
            "--name", name, "--mode", "ir",
            "--data", "configs/dronevehicle_v2_ir.yaml",
@@ -48,7 +48,7 @@ def timing() -> dict:
     csv_path = project / name / "results.csv"
     reuse = False
     wall = 0.0
-    if csv_path.exists():
+    if reuse_ok and csv_path.exists():
         rows = list(csv.DictReader(csv_path.open()))
         reuse = len(rows) >= 2 and int(rows[-1]["epoch"]) >= 2
     if not reuse:
@@ -73,10 +73,22 @@ def timing() -> dict:
 
 
 def main() -> None:
+    import argparse
+
+    ap = argparse.ArgumentParser(
+        description="Day-0 tests and 2-epoch E00 timing (run inside SLURM).")
+    ap.add_argument("--project", default=None,
+                    help="run root (default: experiments/12.../runs)")
+    ap.add_argument("--name", default="timing_e00")
+    ap.add_argument("--reuse", action="store_true",
+                    help="reuse an existing complete results.csv")
+    args = ap.parse_args()
+
     (EXP / "logs").mkdir(parents=True, exist_ok=True)
     out = {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "host": os.uname().nodename, "tests": tests()}
-    out["timing"] = timing()
+    out["timing"] = timing(Path(args.project) if args.project else EXP / "runs",
+                           args.name, args.reuse)
     if out["timing"].get("ok") and (EXP / "logs" / "timing.json").exists():
         old = json.loads((EXP / "logs" / "timing.json").read_text())
         for k in ("t_kd_s", "t_kd_over_reference"):

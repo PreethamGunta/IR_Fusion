@@ -126,6 +126,13 @@ Any arm whose median lands outside [0.05, 2] is flagged here before continuing.
    This is Ultralytics behaviour, not a dirkd draw; paired arms are unaffected.
 7. **`/tmp/opencode` is not writable by this user** (owned by another account);
    tests use `/tmp/kx7_dirkd_tests`.
+8. **Accidental login-node attempt (disclosed).** A provenance check invoked
+   `day0_timing.py --help`; the script had no argparse at the time, so it ran a
+   partial 2-epoch E00 attempt on the login node for ~3 minutes. It wrote only
+   pre-training plots to `runs/timing_e00` (no `results.csv`, no checkpoint) and
+   was killed. It is **not** used for `r`; the SLURM item reruns it. No SLURM
+   job was touched and no artifact was deleted. `day0_timing.py` now has an
+   argparse guard.
 
 ## 8. Hand-off log (`$HANDOFF/node2/`)
 
@@ -149,7 +156,7 @@ Empty. Nothing to hand off until a gate passes.
 |---|---|---|---:|---:|---|
 | p0a_day0 | setup | pending | 0.5 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/day0_done` |
 | p0b_smoke | setup | blocked | 0.6 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done` |
-| p1_pilot_A | cpu | pending | 5 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/pilot_A.json` |
+| p1_pilot_A | eval | pending | 5 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/pilot_A.json` |
 | p4_pilot_E1 | cpu | pending | 0.2 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/pilot_E1_label_streams.json` |
 | p3_views | cpu | blocked | 0.6 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/views_tests.txt` |
 | p2_gt_ident | train | pending | 0.8 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/gt_ident_yolo12s_s0_e10/DONE` |
@@ -190,10 +197,20 @@ Empty. Nothing to hand off until a gate passes.
 | eval_f2_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s0_e60_val_sev135.json` |
 | train_placebo_yolo12s_s0_e60 | train | pending | 4 | ? | `experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s0_e60/DONE` |
 | eval_placebo_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/placebo_yolo12s_s0_e60_val_sev135.json` |
+| train_placebo_yolo12s_s1_e60 | train | pending | 4 | ? | `experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s1_e60/DONE` |
+| eval_placebo_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/placebo_yolo12s_s1_e60_val_sev135.json` |
 | train_born_again_yolo12s_s0_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s0_e60/DONE` |
 | eval_born_again_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s0_e60_val_sev135.json` |
+| train_born_again_yolo12s_s1_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s1_e60/DONE` |
+| eval_born_again_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s1_e60_val_sev135.json` |
+| train_born_again_yolo12s_s2_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s2_e60/DONE` |
+| eval_born_again_yolo12s_s2_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s2_e60_val_sev135.json` |
 | train_u_eccv_yolo12s_s0_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s0_e60/DONE` |
 | eval_u_eccv_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s0_e60_val_sev135.json` |
+| train_u_eccv_yolo12s_s1_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s1_e60/DONE` |
+| eval_u_eccv_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s1_e60_val_sev135.json` |
+| train_u_eccv_yolo12s_s2_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s2_e60/DONE` |
+| eval_u_eccv_yolo12s_s2_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s2_e60_val_sev135.json` |
 | train_b_yolo12s_s0_e60_lams0p5 | train | pending | 4 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams0p5/DONE` |
 | eval_b_yolo12s_s0_e60_lams0p5_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_lams0p5_val_sev135.json` |
 | train_b_yolo12s_s0_e60_lams2p0 | train | pending | 4 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams2p0/DONE` |
@@ -202,6 +219,8 @@ Empty. Nothing to hand off until a gate passes.
 | eval_a_yolo12s_s0_e150_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e150_val_sev135.json` |
 | train_a_yolo12s_s1_e150 | train | pending | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e150/DONE` |
 | eval_a_yolo12s_s1_e150_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e150_val_sev135.json` |
+| train_a_yolo12s_s0_e200 | train | pending | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200/DONE` |
+| eval_a_yolo12s_s0_e200_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e200_val_sev135.json` |
 | train_a_yolo12s_s0_e100 | train | pending | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e100/DONE` |
 | eval_a_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e100_val_full.json` |
 | train_a_yolo12s_s1_e100 | train | pending | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e100/DONE` |
@@ -287,6 +306,6 @@ Empty. Nothing to hand off until a gate passes.
 | eval_e_yolo26s_s2_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s2_e100_val_full.json` |
 | p12_infranet | train | blocked | 16 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/infranet_done` |
 
-Total planned: 483.95 A100-h
+Total planned: 513.35 A100-h
 
 <!-- QUEUE:END -->
