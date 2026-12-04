@@ -21,6 +21,15 @@ pip install --index-url https://download.pytorch.org/whl/cu126 \
 pip install -r environment/requirements.txt
 ```
 
+## Optional dataset download tools
+
+The FLIR ADAS downloader uses Kaggle's API. Install its client and the `six`
+dependency with:
+
+```bash
+python -m pip install kaggle six
+```
+
 ## Notes
 
 - **Ultralytics settings.** `experiments/05_detector_bench/train_detector.py`

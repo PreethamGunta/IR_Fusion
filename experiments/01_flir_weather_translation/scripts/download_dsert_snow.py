@@ -18,9 +18,7 @@ from pathlib import Path
 REPO_ID = "jeongyh98/DSERT-RoLL"
 REPO_TYPE = "dataset"
 HERE = Path(__file__).resolve().parent
-ROOT = HERE
-while not (ROOT / "data" / "flir_adas_v2").exists() and ROOT != ROOT.parent:
-    ROOT = ROOT.parent
+ROOT = Path(__file__).resolve().parents[3]
 DEST = ROOT / "data" / "dsert_roll"
 MANIFEST = HERE / "dsert_files_snow.json"
 

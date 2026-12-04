@@ -24,8 +24,8 @@ from pathlib import Path
 
 try:
     from kaggle.api.kaggle_api_extended import KaggleApi
-except ImportError:
-    print("kaggle package not installed. Install with: pip install kaggle")
+except ImportError as exc:
+    print(f"Unable to import Kaggle API ({exc}). Install with: python -m pip install kaggle six")
     sys.exit(1)
 
 DATASET = "samdazel/teledyne-flir-adas-thermal-dataset-v2"
