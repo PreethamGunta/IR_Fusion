@@ -1,0 +1,5 @@
+# Experiment 11 keeps every artifact out of git, whatever its extension.
+results/
+runs/
+logs/
+.pytest_cache/
