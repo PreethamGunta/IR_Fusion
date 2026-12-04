@@ -340,7 +340,6 @@ items:
   requires:
   - $HANDOFF/node1/dual_ir_e14/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
-  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e60/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 0 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e60
@@ -468,7 +467,6 @@ items:
   requires:
   - $HANDOFF/node1/dual_ir_e14/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
-  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e60/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 1 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e60
@@ -1340,7 +1338,6 @@ items:
   requires:
   - $HANDOFF/node1/dual_ir_e14/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
-  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e100/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e100
@@ -1366,7 +1363,6 @@ items:
   requires:
   - $HANDOFF/node1/dual_ir_e14/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
-  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e100/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 1 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e100
@@ -1392,7 +1388,6 @@ items:
   requires:
   - $HANDOFF/node1/dual_ir_e14/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
-  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s2_e100/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 2 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s2_e100

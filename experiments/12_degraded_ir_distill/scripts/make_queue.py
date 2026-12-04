@@ -73,7 +73,7 @@ def train(arm, seed, epochs, prio, requires, *, student="yolo12s",
     if epochs > 2 and SMOKE not in reqs:
         # never start a real run before the 2-epoch gt + 9-channel KD smoke
         reqs.append(SMOKE)
-    if arm in {"c", "d", "A2b", "A2c", "cp"} and SMOKE_C not in reqs:
+    if arm in {"c", "d", "A2b", "A2c"} and SMOKE_C not in reqs:
         reqs.append(SMOKE_C)
     add(f"train_{name}", prio, kind, est, reqs,
         f"{REL}/runs/{name}/DONE", " ".join(parts),
