@@ -180,6 +180,8 @@ def main() -> None:
     ap.add_argument("--device", default="0")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--no-day-night", action="store_true")
+    ap.add_argument("--maxdet300", choices=["auto", "on", "off"], default="auto",
+                    help="also score maxDet=300 when any image has >100 GT boxes")
     ap.add_argument("--preds-dir", default=None)
     args = ap.parse_args()
 
@@ -196,6 +198,10 @@ def main() -> None:
         gt = gt_full
         if len(gt["images"]) != len(imgs):
             raise SystemExit(f"GT has {len(gt['images'])} images, tree has {len(imgs)}")
+    from collections import Counter
+    _counts = Counter(a["image_id"] for a in gt["annotations"])
+    max_gt = int(max(_counts.values())) if _counts else 0
+    use300 = args.maxdet300 == "on" or (args.maxdet300 == "auto" and max_gt > 100)
     # image_id == sorted index; verify the first/last names agree with GT.
     for i in (0, len(imgs) - 1):
         if gt["images"][i]["file_name"] != imgs[i].name:
@@ -286,6 +292,9 @@ def main() -> None:
         else:
             preds = json.loads(pf.read_text())
         rec = evaluate(gt, preds, conf=0.001, max_det=100)
+        if use300:
+            r300 = evaluate(gt, preds, conf=0.001, max_det=300)
+            rec["maxdet300"] = {"AP": r300["AP"], "AP50": r300["AP50"]}
         sf.write_text(json.dumps(rec, indent=1))
         return rec, preds
 
@@ -352,6 +361,9 @@ def main() -> None:
         "recall_at_clean_thr": recall,
         "day_night": dn_scores or {"day": {}, "night": {}},
         "n_images": len(imgs),
+        "max_gt_per_image": max_gt,
+        "maxdet100_primary": True,
+        "maxdet300_reported": bool(use300),
         "wall_s": round(time.time() - t_start, 1),
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }

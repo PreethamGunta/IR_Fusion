@@ -75,9 +75,9 @@ def _cka_matrix(imgs: list[Path], weights: str, severities=(3,)) -> np.ndarray:
     from ultralytics import YOLO
 
     model = YOLO(weights)
-    net = model.model.model
+    net = model.model          # DetectionModel: handles Concat's list inputs
     net.eval()
-    detect = net[-1]
+    detect = net.model[-1]
     store = {}
 
     def hook(_m, inputs, _out):

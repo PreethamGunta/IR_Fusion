@@ -110,6 +110,7 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--tost-margin", type=float, default=0.005)
     args = ap.parse_args()
 
     manifest = json.loads(Path(args.manifest).read_text())
@@ -149,6 +150,9 @@ def main() -> None:
         d = seed_A - seed_B
         sd_diff = float(np.std(d, ddof=1)) if len(seeds) > 1 else float("nan")
         mde5 = (2.8 * sd_diff / np.sqrt(5)) if np.isfinite(sd_diff) else float("nan")
+        p_low = float(np.mean(deltas <= -args.tost_margin))
+        p_high = float(np.mean(deltas >= args.tost_margin))
+        tost_p = max(p_low, p_high)
         results[name] = {
             "mean": float(deltas.mean()),
             "sd": float(deltas.std(ddof=1)),
@@ -165,6 +169,8 @@ def main() -> None:
             "sd_diff": sd_diff,
             "pairing_r": _pearson(seed_A, seed_B),
             "MDE_5seeds": mde5,
+            "tost": {"margin": args.tost_margin, "p": tost_p,
+                     "equivalent": bool(tost_p < 0.05)},
         }
         pvals.append(p_two)
         names.append(name)

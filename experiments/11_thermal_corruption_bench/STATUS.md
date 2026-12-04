@@ -6,10 +6,10 @@ Last updated: 2026-12-04 (day-0 setup, code complete, **not launched**)
 
 | Field | Value |
 |---|---|
-| GPU (login-node probe) | NVIDIA RTX 6000 Ada Generation, 49,140 MiB, cc 8.9 |
+| GPU (in allocation) | NVIDIA RTX 6000 Ada Generation, 48,508 MiB, cc 8.9 |
 | Driver | 580.178.04 |
-| `r = t_node / 2.4` | **PENDING** (timing run not started) |
-| `t_cond_val` (corrupt+predict+score 1,469 val) | **PENDING** |
+| `r = t_node / 2.4` | **0.646** (PROVISIONAL: smoke timing run at 1.551 min/epoch; clean re-measure queued) |
+| `t_cond_val` (clean predict+score 1,469 val) | **0.79 min** (47.4 s); add ~0.1 min for corruption |
 | Env | `/home2/home/preetham_g/.conda/envs/gateir/bin/python` |
 | Python / torch | 3.11.16 / `2.14.0+cu126` (torchvision `0.29.0+cu126`) |
 | Ultralytics / pycocotools | `8.4.138` / present |
@@ -17,6 +17,10 @@ Last updated: 2026-12-04 (day-0 setup, code complete, **not launched**)
 | cu128 fallback env | not needed (cc 8.9 has sm_89 kernels in cu126) |
 | `PARAMS_SHA` (current) | `1886c5881471…` (params not locked yet) |
 | `SPLIT_SHA` (current) | `d888392d8941…` |
+| Weight hashes | `yolo12s e915c2c4…`, `yolo12m 4c6d1797…`, `yolo26s 646f8bc3…`, `yolo12n/yolo26n` present |
+| E00 / E14 / E30 / E10 best.pt | `a5645f73…` / `7e8c3337…` / `ef9fd736…` / present; all have args/results/ref_meta/DONE |
+| Labels found | IR train 17,962 images / 33 backgrounds; IR val 1,469 / 2; RGB train 512, val 27 |
+| GT max boxes per image | val **135**, test **194** → maxDet 300 is now reported beside the locked maxDet 100 |
 
 GPU fields must be re-confirmed **inside** the first allocation
 (`nvidia-smi --query-gpu=name,memory.total,compute_cap,driver_version`).
@@ -52,20 +56,33 @@ measured. The runner rewrites this table after every item.
 | P8/P10/P11/P14 | 20+ | blocked | — | — | — | — |
 <!-- QUEUE:END -->
 
-### Local validation (no cluster job)
+### Smoke job 10729 (2026-12-04, `qsm`, 2 h, finished in ~20 min)
 
-The fast CPU contract suites pass locally on 2026-12-04:
-`tests/test_tcorrupt.py` 26 passed; `tests/test_tbench.py` + `tests/test_chain.py`
-15 passed (the E00 reference-scoring test is deferred to the allocation because
-it is a full val+test pycocotools evaluation). Three defects were found and
-fixed: a queue-runner typo, a Holm expectation, and a toy-GT id-0 artefact in
-pycocotools (documented in README).
+- **P3 harness reproduction: PASS.** val **0.587382** (target ±0.0005), test
+  **0.578286** (target ±0.0002), paired square path **0.588333** (expected
+  ≈0.5883).
+- All 42 exp-11 tests pass in the allocation, including the E00 reference test.
+- Preflight PASS: data/labels/GT/checkpoints/weights present; GPU cc 8.9;
+  `pycocotools` and `av 18.1.1` present; `tensorrt` absent (C4 blocked).
+- Training wrapper: 1-epoch smoke 0.047 h; 2-epoch timing 0.058 h (93.1 s
+  epoch 2) → `r = 0.646`, outside the plan's Ada band (1.1–1.4); re-measured
+  cleanly in the chain before any timing claim.
+- Scripts smoke: characterise, severity tables, UNIRI split, DVC BLOCKED, TRT
+  BLOCKED (exit 3), spectral OK; similarity fixed (DetectionModel forward) and
+  re-tested on CPU.
+- **Path bug found:** the smoke used a relative `$EXP`, so the launcher wrote
+  `09_graph_fusion/experiments/11_.../runs/{smoke_tiny,timing_e00}` (88 MB,
+  untracked). The queue uses absolute paths and is correct. The stray directory
+  is left in place (never delete training artifacts without approval) and is
+  flagged in §6.
+- Legacy 09/10 pytest initially failed collection (`No module named eval`); the
+  queue now sets `PYTHONPATH` to both `src/` trees.
 
 ## 4. Gates
 
 | Gate | Decision | Notes |
 |---|---|---|
-| `P3_harness_repro` | **PENDING** | must hit val 0.58757 ±0.0005 and test 0.57828 ±0.0002 before any corrupted number |
+| `P3_harness_repro` | **PASS** | val 0.587382, test 0.578286, paired 0.588333 (smoke 10729) |
 | `G0_benchmark_sanity` | PENDING | needs P4 |
 | `calibration_realism` | PENDING | needs P2 datasets/lock |
 | `pilot_C`, `pilot_D`, `pilot_E2` | PENDING | — |
@@ -97,6 +114,11 @@ All are **PROVISIONAL** until re-scored through the ThermalChain harness.
 4. **INT8 corrupted calibration.** Clean calibration is implemented; the
    corrupted-set ablation needs a custom TensorRT calibrator and is not silently
    substituted. Ask before adding it.
+5. **Stray smoke artifacts.** `experiments/09_graph_fusion/experiments/11_...`
+   (88 MB) was created by the relative-path smoke bug. It is untracked and not
+   used. Ask before deleting.
+6. **Jetson latency** is not available; C4 numbers will be RTX 6000 Ada unless
+   the user provides access.
 
 ## 7. Hand-off log (`$HANDOFF/node1/`)
 

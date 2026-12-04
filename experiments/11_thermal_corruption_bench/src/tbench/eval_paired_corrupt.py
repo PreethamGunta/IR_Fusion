@@ -59,6 +59,8 @@ class CorruptIRPaired(PairedYOLODataset):
 
     def load_image(self, i):
         im, h0, w0 = super().load_image(i)
+        # Copy before corrupting: the loader caches this buffer.
+        im = im.copy()
         cond = str(self.ir_cond)
         if cond == "clean":
             return im, h0, w0
@@ -213,6 +215,7 @@ def main() -> None:
                 pf.parent.mkdir(parents=True, exist_ok=True)
                 pf.write_text(json.dumps(preds))
                 rec = evaluate(gt, preds, conf=0.001, max_det=100)
+                rec["role"] = "control" if ir_cond == "clean" else "robustness"
                 rec["wall_s"] = round(time.time() - t0, 1)
                 rec["day"] = evaluate(subset_gt(gt, dn["day"]),
                                       [p for p in preds if p["image_id"] in dn["day"]])["AP"] \

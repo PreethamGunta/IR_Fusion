@@ -67,6 +67,7 @@ def main() -> None:
         "split": args.split,
         "prereg_sha256": {str(Path(p)): sha256(Path(p)) for p in args.prereg},
         "protocol": args.protocol,
+        "protocols": [p.strip() for p in str(args.protocol).split(",") if p.strip()],
         "seeds": [int(s) for s in str(args.seeds).split(",") if s.strip()],
         "selection_metric": args.selection_metric,
         "selection_value": float(args.selection_value),
