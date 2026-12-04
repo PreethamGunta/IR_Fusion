@@ -100,12 +100,39 @@ def student_ckpt(name: str) -> Path:
     return p
 
 
+def duplicate_run(name: str, sig: tuple) -> Path | None:
+    """A completed run with the same (arm, student, seed, epochs) elsewhere?"""
+    for ref in paths.RUNS.glob("*/ref_meta.json"):
+        if ref.parent.name == name:
+            continue
+        if not (ref.parent / "DONE").exists():
+            continue
+        try:
+            d = json.loads(ref.read_text())
+        except Exception:
+            continue
+        arm = d.get("arm") or {}
+        got = (arm.get("id"), d.get("student"), d.get("seed"),
+               d.get("epochs_requested"))
+        if got == sig:
+            return ref.parent
+    return None
+
+
+def ledger(row: dict) -> None:
+    p = EXP / "logs" / "run_ledger.jsonl"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a") as f:
+        f.write(json.dumps(row) + "\n")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--arm", required=True)
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--epochs", type=int, required=True)
-    ap.add_argument("--student", default="yolo12s", choices=["yolo12s", "yolo12m", "yolo26s"])
+    ap.add_argument("--student", default="yolo12s",
+                    choices=["yolo12n", "yolo12s", "yolo12m", "yolo26n", "yolo26s"])
     ap.add_argument("--teacher-ckpt", default=None)
     ap.add_argument("--probe-path", default=None)
     ap.add_argument("--lambda-scale", type=float, default=1.0)
@@ -118,10 +145,23 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--device", default=None,
+                    help="Ultralytics device (e.g. 0, cpu). Default: auto")
     ap.add_argument("--val-protocol", default="mixed_seen_val",
                     choices=["mixed_seen_val", "clean"])
     ap.add_argument("--fraction", type=float, default=1.0)
+    ap.add_argument("--allow-duplicate", action="store_true",
+                    help="allow a second completed run with the same signature")
     args = ap.parse_args()
+
+    if tc.IS_STUB:
+        if __import__("os").environ.get("DIRKD_ALLOW_STUB") != "1":
+            print("[train_student] BLOCKED: DIRKD_TCORRUPT=stub. Runs trained "
+                  "against the stub are never reported. Unset it (or set "
+                  "DIRKD_ALLOW_STUB=1 for a throwaway test).", file=sys.stderr)
+            raise SystemExit(4)
+        print("[train_student] WARNING: running against the corruption STUB; "
+              "this run must never be reported.", file=sys.stderr)
 
     arm = get_arm(args.arm)
     name = args.name or f"{arm.id}_{args.student}_s{args.seed}_e{args.epochs}"
@@ -133,12 +173,28 @@ def main() -> None:
         return
     if last.exists():
         import torch
-        ck = torch.load(last, map_location="cpu", weights_only=False)
+        try:
+            ck = torch.load(last, map_location="cpu", weights_only=False)
+        except Exception as exc:
+            print(f"[train_student] BLOCKED: cannot load {last}: {exc}. "
+                  "Refusing to overwrite it; ask a human to inspect it.",
+                  file=sys.stderr)
+            raise SystemExit(4)
         if int(ck.get("epoch", -1)) < 0:
             done.write_text("completed-checkpoint\n")
             print(f"[train_student] {name}: completed checkpoint (epoch=-1); nothing to do")
             return
+    sig = (arm.id, args.student, args.seed, args.epochs)
+    dup = duplicate_run(name, sig)
+    if dup is not None and not args.allow_duplicate:
+        print(f"[train_student] BLOCKED: a completed run with the same signature "
+              f"already exists: {dup}. Pass --allow-duplicate to run it again.",
+              file=sys.stderr)
+        raise SystemExit(4)
     run.mkdir(parents=True, exist_ok=True)
+    ledger({"event": "start", "name": name, "signature": list(sig),
+            "git_sha": git_sha(),
+            "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
 
     data = Path(args.data) if args.data else paths.data_yaml("dv_ir")
     rgb_yaml = Path(args.rgb_yaml) if args.rgb_yaml else paths.data_yaml("dv_rgb")
@@ -168,6 +224,7 @@ def main() -> None:
     arm_d = arm.as_dict()
     teacher_sha = sha256(teacher) if teacher else None
     probe_sha = sha256(probe) if probe else None
+    _rgb_yaml = str(rgb_yaml)
 
     class RunTrainer(DegradedKDTrainer):
         arm_id = arm.id
@@ -193,7 +250,7 @@ def main() -> None:
         val_protocol = args.val_protocol
         run_seed = args.seed
         student_name = args.student
-        rgb_yaml = str(rgb_yaml)
+        rgb_yaml = _rgb_yaml
 
     import torch
     from ultralytics import YOLO
@@ -211,6 +268,8 @@ def main() -> None:
         warmup_momentum=0.8, warmup_bias_lr=0.1,
         augmentations=[], fraction=args.fraction,
     )
+    if args.device:
+        kw["device"] = args.device
     if resume:
         kw["resume"] = True
 
@@ -262,6 +321,8 @@ def main() -> None:
         "families": list(families) if families else list(tc.SEEN),
         "params_sha": tc.PARAMS_SHA, "tcorrupt": tc.describe(),
         "gpu": gpu, "r": r, "git_sha": git_sha(),
+        "device": args.device or "auto", "imgsz": args.imgsz,
+        "stub": bool(tc.IS_STUB),
         "code_state": code["files"],
         "kd_over_det": kd_summary, "best_val_mAP50_95": best_val,
         "wall_h": round(wall / 3600, 3),
@@ -269,6 +330,9 @@ def main() -> None:
     }
     (run / "ref_meta.json").write_text(json.dumps(meta, indent=1) + "\n")
     done.write_text(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()) + "\n")
+    ledger({"event": "done", "name": name, "signature": list(sig),
+            "git_sha": git_sha(), "wall_h": round(wall / 3600, 3),
+            "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
     print(f"[train_student] DONE {name} in {wall/3600:.2f} h; best val {best_val}; "
           f"kd/det median {kd_summary.get('median')}")
 

@@ -27,6 +27,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from torch.utils.data import DataLoader
+from ultralytics.cfg import DEFAULT_CFG
 from ultralytics.models.yolo.detect.train import DetectionTrainer
 from ultralytics.utils import LOGGER
 
@@ -88,6 +89,7 @@ class DegradedKDTrainer(DetectionTrainer):
     feat_decay: bool = False
     feat_levels: tuple | None = None
     lambda_feat: float = 1.0
+    kd_log_every: int = 50
     lambda_score: float = 0.5
     lambda_box: float = 0.5
     lambda_pres: float = 0.25
@@ -103,7 +105,7 @@ class DegradedKDTrainer(DetectionTrainer):
     strict_sync: bool = True
 
     # -- lifecycle --------------------------------------------------------
-    def __init__(self, cfg=None, overrides=None, _callbacks=None):
+    def __init__(self, cfg=DEFAULT_CFG, overrides=None, _callbacks=None):
         self.teacher = None
         self.ref_teacher = None
         self.kd_module = None
@@ -414,7 +416,8 @@ class DegradedKDTrainer(DetectionTrainer):
     def _log_kd(self, det, kd_total, items, warm, kd_scale):
         self._kd_iter += 1
         self._last_kd_over_det.append(float(kd_total) / max(det, 1e-9))
-        if self._kd_iter % 50 != 0:
+        every = int(os.environ.get("DIRKD_KD_LOG_EVERY", self.kd_log_every))
+        if every <= 0 or self._kd_iter % every != 0:
             return
         path = self._kd_path()
         row = {"epoch": int(self.epoch), "iter": int(self._kd_iter), "det": det,

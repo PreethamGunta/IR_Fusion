@@ -1,6 +1,6 @@
 # STATUS — experiment 12, node 2
 
-Last updated: 2026-12-04 (session 1). Update after every queue item and daily.
+Last updated: 2026-12-04 (session 2). Update after every queue item and daily.
 
 ## 1. Node, environment, timing
 
@@ -34,8 +34,11 @@ Reference checkpoints (copied, never moved, into `refs/`):
 E14 (`e14_v2_100ep`, 100 epochs, test 0.5986) **is present**; no retrain needed.
 Data: DV v2 tree complete (17,962 / 1,469 / 8,980 pairs); COCO GT val/test present.
 Existing 09/10 tests: **PENDING** (run by `p0a_day0` inside the allocation).
-exp12 unit tests run on CPU this session: **29 passed** (`tests/test_views.py`
-9, `test_dirkd.py` 8, `test_probe.py` 7, `test_chain.py` 5) — see caveat in §7.
+exp12 unit tests: **39 passed** on CPU (`test_views` 9, `test_dirkd` 10,
+`test_probe` 7, `test_chain` 7, `test_math` 9). The CPU end-to-end smoke
+(`scripts/smoke_pipeline.py`) passes all checks in ~37 s — see §2b.
+`tcorrupt` is now **frozen** (`API_FROZEN` present, `api=1.0`,
+`params_sha 1886c5881471…`).
 
 ## 2. Chain
 
@@ -43,10 +46,13 @@ exp12 unit tests run on CPU this session: **29 passed** (`tests/test_views.py`
 instruction to stop before submitting). The queue is generated and ready:
 
 ```
-experiments/12_degraded_ir_distill/slurm/queue_n2.yaml   (139 items, 483.9 A100-h)
+experiments/12_degraded_ir_distill/slurm/queue_n2.yaml   (151 items, 526.8 A100-h)
 ```
 
-Code committed and pushed as `288e49f` (on top of node 1's `01c1901`).
+The queue is portable: every path is repo-relative (or `$PY`/`$DV_ROOT`/
+`$HANDOFF`); a clone at any path works. `scripts/bootstrap_node.py` prepares a
+new node and `scripts/smoke_pipeline.py` proves the pipeline on CPU before the
+GPU queue starts. See `RUN_ON_NEW_NODE.md` for the exact command list.
 
 Submit once with:
 
@@ -56,6 +62,30 @@ sbatch --nodelist=ub experiments/12_degraded_ir_distill/slurm/chain.sbatch
 ```
 
 Chain job id / link: **n/a (not submitted)**.
+
+
+## 2b. Smoke, portability and expected time
+
+* **Smoke (this node, CPU):** `scripts/smoke_pipeline.py` — **all checks pass**
+  in ~37 s: 39 unit tests; real 1-epoch `gt` and 1-epoch KD arm `b` on 24 frames
+  at imgsz 128 on CPU; `ref_meta.json`/`DONE`/`kd_log.csv`/stock 3-channel
+  `best.pt`; `backgrounds` line present; resume short-circuit; queue dry-run;
+  no machine-specific paths in tracked code/queue.
+* **Bootstrap:** `scripts/bootstrap_node.py` writes node.env, configs, refs,
+  checks/downloads weights, generates the COCO val GT, checks the DV tree,
+  pycocotools and tcorrupt. ~1–2 min (plus any weight downloads).
+* **Relocated-clone rehearsal:** (run after the final commit) `git archive HEAD`
+  into a different absolute path, bootstrap with `--dv-root/--src-runs` pointing
+  at the shared tree, then the smoke — proves the GitHub transfer + paths.
+* **Expected wall time** (one GPU, continuous 24 h links, no queueing):
+  total **526.8 A100-h**; node hours = **526.8 × r**. At the expected Ada
+  `r ≈ 1.2–1.4` that is **~630–740 GPU-hours ≈ 26–31 days**. KD items scale with
+  the measured `t_kd / 3.6 min` instead of `r`; both are recorded on day 0.
+  If `cp` stays blocked (no node-1 handoff), subtract ~31 A100-h
+  (~1.5–2 days at Ada). Optional P12 is excluded.
+* **Phase estimates (A100-h):** P0 1.1 · Pilot A 5 · Pilot E1 0.2 · P3 0.6 ·
+  P2 G1/A2 56.4 · B1 screens 22.2 · probe/MC 7 · G3 screens 106.1 ·
+  full budget 156.4 · P9 teachers 58.9 · P10 29.8 · P11 YOLO26s 67.1.
 
 ## 3. Queue
 
@@ -102,11 +132,10 @@ Any arm whose median lands outside [0.05, 2] is flagged here before continuing.
 1. **Submit go-ahead.** Everything is prepared; nothing has been submitted and
    no tmux session was created. Tell me to submit (or submit the two commands in
    §2 yourself).
-2. **`tcorrupt` is not frozen** (`API_FROZEN` absent) and node 1's
-   `reports/P3_harness_repro.md` does not exist. The shim uses the real module
-   (`API_VERSION 1.0`, `params_sha 1886c5881471…`), never the stub; the
-   reproduction gate in §2.9 of the plan is therefore **not yet satisfied** and
-   no corrupted number is trustworthy until it is.
+2. **Reproduction gate still open.** `tcorrupt` is now frozen (API 1.0), but
+   node 1's `reports/P3_harness_repro.md` does not exist, so the E00
+   reproduction gate in §2.9 is **not yet satisfied**; no corrupted number is
+   trustworthy until it is. The shim never falls back to the stub implicitly.
 3. **Dual-IR teacher (`cp`) missing.** Node 1 must hand off
    `$HANDOFF/node1/dual_ir_e14/weights/best.pt`. Until then `cp` items are
    blocked (exit 4) and the `c` vs `cp` contrast cannot run; `e` (probe) is
@@ -154,158 +183,158 @@ Empty. Nothing to hand off until a gate passes.
 
 | id | kind | status | est A100-h | est node-h | done file |
 |---|---|---|---:|---:|---|
-| p0a_day0 | setup | pending | 0.5 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/day0_done` |
-| p0b_smoke | setup | blocked | 0.6 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/smoke_done` |
-| p1_pilot_A | eval | pending | 5 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/pilot_A.json` |
-| p4_pilot_E1 | cpu | pending | 0.2 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/pilot_E1_label_streams.json` |
-| p3_views | cpu | blocked | 0.6 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/views_tests.txt` |
-| p2_gt_ident | train | pending | 0.8 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/gt_ident_yolo12s_s0_e10/DONE` |
+| p0a_day0 | setup | pending | 0.5 | ? | `experiments/12_degraded_ir_distill/logs/day0_done` |
+| p0b_smoke | setup | blocked | 0.6 | ? | `experiments/12_degraded_ir_distill/logs/smoke_done` |
+| p1_pilot_A | eval | pending | 5 | ? | `experiments/12_degraded_ir_distill/results/pilot_A.json` |
+| p4_pilot_E1 | cpu | pending | 0.2 | ? | `experiments/12_degraded_ir_distill/results/pilot_E1_label_streams.json` |
+| p3_views | cpu | blocked | 0.6 | ? | `experiments/12_degraded_ir_distill/logs/views_tests.txt` |
+| p2_gt_ident | train | blocked | 0.8 | ? | `experiments/12_degraded_ir_distill/runs/gt_ident_yolo12s_s0_e10/DONE` |
 | train_gt_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/gt_yolo12s_s0_e100/DONE` |
-| eval_gt_yolo12s_s0_e100_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/gt_yolo12s_s0_e100_val_sev135.json` |
+| eval_gt_yolo12s_s0_e100_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/gt_yolo12s_s0_e100_val_sev135.json` |
 | train_A2b_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/A2b_yolo12s_s0_e100/DONE` |
-| eval_A2b_yolo12s_s0_e100_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/A2b_yolo12s_s0_e100_val_sev135.json` |
+| eval_A2b_yolo12s_s0_e100_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/A2b_yolo12s_s0_e100_val_sev135.json` |
 | train_A2c_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/A2c_yolo12s_s0_e100/DONE` |
-| eval_A2c_yolo12s_s0_e100_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/A2c_yolo12s_s0_e100_val_sev135.json` |
+| eval_A2c_yolo12s_s0_e100_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/A2c_yolo12s_s0_e100_val_sev135.json` |
 | train_A2d_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/A2d_yolo12s_s0_e100/DONE` |
-| eval_A2d_yolo12s_s0_e100_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/A2d_yolo12s_s0_e100_val_sev135.json` |
-| p2_a2_choice | cpu | blocked | 0.2 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/gates/A2_choice.json` |
-| p2_a2_extra | train | blocked | 13.4 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/a2_extra_done` |
-| p2_gt_extra | train | blocked | 13.4 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/gt_extra_done` |
+| eval_A2d_yolo12s_s0_e100_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/A2d_yolo12s_s0_e100_val_sev135.json` |
+| p2_a2_choice | cpu | blocked | 0.2 | ? | `experiments/12_degraded_ir_distill/results/gates/A2_choice.json` |
+| p2_a2_extra | train | blocked | 13.4 | ? | `experiments/12_degraded_ir_distill/logs/a2_extra_done` |
+| p2_gt_extra | train | blocked | 13.4 | ? | `experiments/12_degraded_ir_distill/logs/gt_extra_done` |
 | train_a_yolo12s_s0_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e60/DONE` |
-| eval_a_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e60_val_sev135.json` |
+| eval_a_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e60_val_sev135.json` |
 | train_b_yolo12s_s0_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60/DONE` |
-| eval_b_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_val_sev135.json` |
+| eval_b_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_val_sev135.json` |
 | train_c_yolo12s_s0_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e60/DONE` |
-| eval_c_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s0_e60_val_sev135.json` |
+| eval_c_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s0_e60_val_sev135.json` |
 | p6_fit_probe | probe | blocked | 6 | ? | `experiments/12_degraded_ir_distill/results/probe/clean_ir.pt` |
-| p6_mc_variance | mc | blocked | 1 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/mc_variance.json` |
+| p6_mc_variance | mc | blocked | 1 | ? | `experiments/12_degraded_ir_distill/results/mc_variance.json` |
 | train_cp_yolo12s_s0_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e60/DONE` |
-| eval_cp_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s0_e60_val_sev135.json` |
+| eval_cp_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s0_e60_val_sev135.json` |
 | train_e_yolo12s_s0_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e60/DONE` |
-| eval_e_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s0_e60_val_sev135.json` |
+| eval_e_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s0_e60_val_sev135.json` |
 | train_a_yolo12s_s1_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e60/DONE` |
-| eval_a_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e60_val_sev135.json` |
+| eval_a_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e60_val_sev135.json` |
 | train_b_yolo12s_s1_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60/DONE` |
-| eval_b_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s1_e60_val_sev135.json` |
+| eval_b_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s1_e60_val_sev135.json` |
 | train_c_yolo12s_s1_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e60/DONE` |
-| eval_c_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s1_e60_val_sev135.json` |
+| eval_c_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s1_e60_val_sev135.json` |
 | train_cp_yolo12s_s1_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e60/DONE` |
-| eval_cp_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s1_e60_val_sev135.json` |
+| eval_cp_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s1_e60_val_sev135.json` |
 | train_e_yolo12s_s1_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e60/DONE` |
-| eval_e_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s1_e60_val_sev135.json` |
+| eval_e_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s1_e60_val_sev135.json` |
 | train_f2_yolo12s_s0_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e60/DONE` |
-| eval_f2_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s0_e60_val_sev135.json` |
+| eval_f2_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s0_e60_val_sev135.json` |
 | train_placebo_yolo12s_s0_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s0_e60/DONE` |
-| eval_placebo_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/placebo_yolo12s_s0_e60_val_sev135.json` |
+| eval_placebo_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/placebo_yolo12s_s0_e60_val_sev135.json` |
 | train_placebo_yolo12s_s1_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s1_e60/DONE` |
-| eval_placebo_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/placebo_yolo12s_s1_e60_val_sev135.json` |
+| eval_placebo_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/placebo_yolo12s_s1_e60_val_sev135.json` |
 | train_born_again_yolo12s_s0_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s0_e60/DONE` |
-| eval_born_again_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s0_e60_val_sev135.json` |
+| eval_born_again_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s0_e60_val_sev135.json` |
 | train_born_again_yolo12s_s1_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s1_e60/DONE` |
-| eval_born_again_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s1_e60_val_sev135.json` |
+| eval_born_again_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s1_e60_val_sev135.json` |
 | train_born_again_yolo12s_s2_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s2_e60/DONE` |
-| eval_born_again_yolo12s_s2_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s2_e60_val_sev135.json` |
+| eval_born_again_yolo12s_s2_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s2_e60_val_sev135.json` |
 | train_u_eccv_yolo12s_s0_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s0_e60/DONE` |
-| eval_u_eccv_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s0_e60_val_sev135.json` |
+| eval_u_eccv_yolo12s_s0_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s0_e60_val_sev135.json` |
 | train_u_eccv_yolo12s_s1_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s1_e60/DONE` |
-| eval_u_eccv_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s1_e60_val_sev135.json` |
+| eval_u_eccv_yolo12s_s1_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s1_e60_val_sev135.json` |
 | train_u_eccv_yolo12s_s2_e60 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s2_e60/DONE` |
-| eval_u_eccv_yolo12s_s2_e60_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s2_e60_val_sev135.json` |
+| eval_u_eccv_yolo12s_s2_e60_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s2_e60_val_sev135.json` |
 | train_b_yolo12s_s0_e60_lams0p5 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams0p5/DONE` |
-| eval_b_yolo12s_s0_e60_lams0p5_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_lams0p5_val_sev135.json` |
+| eval_b_yolo12s_s0_e60_lams0p5_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_lams0p5_val_sev135.json` |
 | train_b_yolo12s_s0_e60_lams2p0 | train | blocked | 4 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams2p0/DONE` |
-| eval_b_yolo12s_s0_e60_lams2p0_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_lams2p0_val_sev135.json` |
-| train_a_yolo12s_s0_e150 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e150/DONE` |
-| eval_a_yolo12s_s0_e150_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e150_val_sev135.json` |
-| train_a_yolo12s_s1_e150 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e150/DONE` |
-| eval_a_yolo12s_s1_e150_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e150_val_sev135.json` |
-| train_a_yolo12s_s0_e200 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200/DONE` |
-| eval_a_yolo12s_s0_e200_sev135 | eval | blocked | 0.45 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e200_val_sev135.json` |
+| eval_b_yolo12s_s0_e60_lams2p0_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_lams2p0_val_sev135.json` |
+| train_a_yolo12s_s0_e150 | train | blocked | 10.05 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e150/DONE` |
+| eval_a_yolo12s_s0_e150_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e150_val_sev135.json` |
+| train_a_yolo12s_s1_e150 | train | blocked | 10.05 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e150/DONE` |
+| eval_a_yolo12s_s1_e150_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e150_val_sev135.json` |
+| train_a_yolo12s_s0_e200 | train | blocked | 13.4 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200/DONE` |
+| eval_a_yolo12s_s0_e200_sev135 | eval | blocked | 0.45 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e200_val_sev135.json` |
 | train_a_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e100/DONE` |
-| eval_a_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e100_val_full.json` |
+| eval_a_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e100_val_full.json` |
 | train_a_yolo12s_s1_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e100/DONE` |
-| eval_a_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e100_val_full.json` |
+| eval_a_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e100_val_full.json` |
 | train_a_yolo12s_s2_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s2_e100/DONE` |
-| eval_a_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s2_e100_val_full.json` |
+| eval_a_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s2_e100_val_full.json` |
 | train_a_yolo12s_s3_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s3_e100/DONE` |
-| eval_a_yolo12s_s3_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s3_e100_val_full.json` |
+| eval_a_yolo12s_s3_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s3_e100_val_full.json` |
 | train_a_yolo12s_s4_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo12s_s4_e100/DONE` |
-| eval_a_yolo12s_s4_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s4_e100_val_full.json` |
+| eval_a_yolo12s_s4_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s4_e100_val_full.json` |
 | train_b_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e100/DONE` |
-| eval_b_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e100_val_full.json` |
+| eval_b_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e100_val_full.json` |
 | train_b_yolo12s_s1_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e100/DONE` |
-| eval_b_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s1_e100_val_full.json` |
+| eval_b_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s1_e100_val_full.json` |
 | train_b_yolo12s_s2_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100/DONE` |
-| eval_b_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s2_e100_val_full.json` |
+| eval_b_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s2_e100_val_full.json` |
 | train_b_yolo12s_s3_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo12s_s3_e100/DONE` |
-| eval_b_yolo12s_s3_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s3_e100_val_full.json` |
+| eval_b_yolo12s_s3_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s3_e100_val_full.json` |
 | train_b_yolo12s_s4_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo12s_s4_e100/DONE` |
-| eval_b_yolo12s_s4_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s4_e100_val_full.json` |
+| eval_b_yolo12s_s4_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s4_e100_val_full.json` |
 | train_e_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e100/DONE` |
-| eval_e_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s0_e100_val_full.json` |
+| eval_e_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s0_e100_val_full.json` |
 | train_e_yolo12s_s1_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e100/DONE` |
-| eval_e_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s1_e100_val_full.json` |
+| eval_e_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s1_e100_val_full.json` |
 | train_e_yolo12s_s2_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/e_yolo12s_s2_e100/DONE` |
-| eval_e_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s2_e100_val_full.json` |
+| eval_e_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s2_e100_val_full.json` |
 | train_e_yolo12s_s3_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/e_yolo12s_s3_e100/DONE` |
-| eval_e_yolo12s_s3_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s3_e100_val_full.json` |
+| eval_e_yolo12s_s3_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s3_e100_val_full.json` |
 | train_e_yolo12s_s4_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/e_yolo12s_s4_e100/DONE` |
-| eval_e_yolo12s_s4_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s4_e100_val_full.json` |
+| eval_e_yolo12s_s4_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s4_e100_val_full.json` |
 | train_c_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e100/DONE` |
-| eval_c_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s0_e100_val_full.json` |
+| eval_c_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s0_e100_val_full.json` |
 | train_c_yolo12s_s1_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e100/DONE` |
-| eval_c_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s1_e100_val_full.json` |
+| eval_c_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s1_e100_val_full.json` |
 | train_c_yolo12s_s2_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/c_yolo12s_s2_e100/DONE` |
-| eval_c_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s2_e100_val_full.json` |
+| eval_c_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s2_e100_val_full.json` |
 | train_cp_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e100/DONE` |
-| eval_cp_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s0_e100_val_full.json` |
+| eval_cp_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s0_e100_val_full.json` |
 | train_cp_yolo12s_s1_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e100/DONE` |
-| eval_cp_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s1_e100_val_full.json` |
+| eval_cp_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s1_e100_val_full.json` |
 | train_cp_yolo12s_s2_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/cp_yolo12s_s2_e100/DONE` |
-| eval_cp_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s2_e100_val_full.json` |
-| p9_f1_teacher | train | blocked | 6.7 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/runs/f1_teacher_yolo12m_s0_e100/DONE` |
+| eval_cp_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s2_e100_val_full.json` |
+| p9_f1_teacher | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/f1_teacher_yolo12m_s0_e100/DONE` |
 | train_f1_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/f1_yolo12s_s0_e100/DONE` |
-| eval_f1_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/f1_yolo12s_s0_e100_val_full.json` |
+| eval_f1_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/f1_yolo12s_s0_e100_val_full.json` |
 | train_f1_yolo12s_s1_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/f1_yolo12s_s1_e100/DONE` |
-| eval_f1_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/f1_yolo12s_s1_e100_val_full.json` |
+| eval_f1_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/f1_yolo12s_s1_e100_val_full.json` |
 | train_f2_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e100/DONE` |
-| eval_f2_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s0_e100_val_full.json` |
+| eval_f2_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s0_e100_val_full.json` |
 | train_f2_yolo12s_s1_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/f2_yolo12s_s1_e100/DONE` |
-| eval_f2_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s1_e100_val_full.json` |
+| eval_f2_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s1_e100_val_full.json` |
 | train_f2_yolo12s_s2_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/f2_yolo12s_s2_e100/DONE` |
-| eval_f2_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s2_e100_val_full.json` |
+| eval_f2_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s2_e100_val_full.json` |
 | train_f2_yolo12s_s3_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/f2_yolo12s_s3_e100/DONE` |
-| eval_f2_yolo12s_s3_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s3_e100_val_full.json` |
+| eval_f2_yolo12s_s3_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s3_e100_val_full.json` |
 | train_f2_yolo12s_s4_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/f2_yolo12s_s4_e100/DONE` |
-| eval_f2_yolo12s_s4_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s4_e100_val_full.json` |
+| eval_f2_yolo12s_s4_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s4_e100_val_full.json` |
 | train_d_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/d_yolo12s_s0_e100/DONE` |
-| eval_d_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/d_yolo12s_s0_e100_val_full.json` |
+| eval_d_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/d_yolo12s_s0_e100_val_full.json` |
 | train_g_yolo12s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/g_yolo12s_s0_e100/DONE` |
-| eval_g_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/g_yolo12s_s0_e100_val_full.json` |
+| eval_g_yolo12s_s0_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/g_yolo12s_s0_e100_val_full.json` |
 | train_g_yolo12s_s1_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/g_yolo12s_s1_e100/DONE` |
-| eval_g_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/g_yolo12s_s1_e100_val_full.json` |
+| eval_g_yolo12s_s1_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/g_yolo12s_s1_e100_val_full.json` |
 | train_g_yolo12s_s2_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/g_yolo12s_s2_e100/DONE` |
-| eval_g_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/g_yolo12s_s2_e100_val_full.json` |
+| eval_g_yolo12s_s2_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/g_yolo12s_s2_e100_val_full.json` |
 | train_a_yolo26s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo26s_s0_e100/DONE` |
-| eval_a_yolo26s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo26s_s0_e100_val_full.json` |
+| eval_a_yolo26s_s0_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo26s_s0_e100_val_full.json` |
 | train_a_yolo26s_s1_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo26s_s1_e100/DONE` |
-| eval_a_yolo26s_s1_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo26s_s1_e100_val_full.json` |
+| eval_a_yolo26s_s1_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo26s_s1_e100_val_full.json` |
 | train_a_yolo26s_s2_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/a_yolo26s_s2_e100/DONE` |
-| eval_a_yolo26s_s2_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/a_yolo26s_s2_e100_val_full.json` |
+| eval_a_yolo26s_s2_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/a_yolo26s_s2_e100_val_full.json` |
 | train_b_yolo26s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo26s_s0_e100/DONE` |
-| eval_b_yolo26s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo26s_s0_e100_val_full.json` |
+| eval_b_yolo26s_s0_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/b_yolo26s_s0_e100_val_full.json` |
 | train_b_yolo26s_s1_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo26s_s1_e100/DONE` |
-| eval_b_yolo26s_s1_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo26s_s1_e100_val_full.json` |
+| eval_b_yolo26s_s1_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/b_yolo26s_s1_e100_val_full.json` |
 | train_b_yolo26s_s2_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/b_yolo26s_s2_e100/DONE` |
-| eval_b_yolo26s_s2_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/b_yolo26s_s2_e100_val_full.json` |
+| eval_b_yolo26s_s2_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/b_yolo26s_s2_e100_val_full.json` |
 | train_e_yolo26s_s0_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/e_yolo26s_s0_e100/DONE` |
-| eval_e_yolo26s_s0_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s0_e100_val_full.json` |
+| eval_e_yolo26s_s0_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s0_e100_val_full.json` |
 | train_e_yolo26s_s1_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/e_yolo26s_s1_e100/DONE` |
-| eval_e_yolo26s_s1_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s1_e100_val_full.json` |
+| eval_e_yolo26s_s1_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s1_e100_val_full.json` |
 | train_e_yolo26s_s2_e100 | train | blocked | 6.7 | ? | `experiments/12_degraded_ir_distill/runs/e_yolo26s_s2_e100/DONE` |
-| eval_e_yolo26s_s2_e100_full | eval | blocked | 0.75 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s2_e100_val_full.json` |
-| p12_infranet | train | blocked | 16 | ? | `/home2/home/preetham_g/gate_ir_release/experiments/12_degraded_ir_distill/logs/infranet_done` |
+| eval_e_yolo26s_s2_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s2_e100_val_full.json` |
+| p12_infranet | train | blocked | 16 | ? | `experiments/12_degraded_ir_distill/logs/infranet_done` |
 
-Total planned: 513.35 A100-h
+Total planned: 526.75 A100-h
 
 <!-- QUEUE:END -->

@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import numpy as np
 import torch
 import torch.nn.functional as F
 
@@ -155,9 +156,70 @@ def test_criterion_patch_keeps_preds_and_scale():
     total, items = model.loss(batch)
     assert seen["preds"] is not None, "preds were lost (double-forward bug)"
     det, _stock_items = t._stock_criterion(seen["preds"], batch)
-    expected = det.sum() + 2 * (1 / 3) * 0.5
-    assert float(total) == pytest.approx(float(expected), rel=1e-5)
+    expected = (det.sum() + 2 * (1 / 3) * 0.5).detach()
+    assert float(total.detach()) == pytest.approx(float(expected), rel=1e-5)
     assert "kd_test" in items
+
+
+def test_teacher_head_matches_yolo_predict():
+    """Acceptance: raw head + NMS reproduces YOLO.predict (IoU > 0.99)."""
+    import cv2
+    from dirkd import paths
+    from dirkd.teachers import build_teacher, decode_head
+
+    ckpt = paths.ref_e00()
+    if not ckpt.exists():
+        pytest.skip("E00 reference checkpoint not copied (run bootstrap_node.py)")
+    imgs = sorted((paths.dv_root() / "ir" / "images" / "val").glob("*.jpg"))
+    if not imgs:
+        pytest.skip("no DroneVehicle val image")
+    t = build_teacher("clean_ir", ckpt, device="cpu")
+    assert all(not p.requires_grad for p in t.model.parameters())
+
+    from ultralytics import YOLO
+
+    y = YOLO(str(ckpt))
+    # Feed both paths the *same* 640x640 geometry so LetterBox(auto=True) in
+    # the predictor cannot change the input behind our back.
+    bgr = cv2.resize(cv2.imread(str(imgs[0])), (640, 640))
+    ref = y.predict(bgr, imgsz=640, conf=0.001, iou=0.6, max_det=100,
+                    device="cpu", verbose=False)[0]
+    if len(ref.boxes) < 3:
+        pytest.skip("val image produced too few detections")
+    rgb = bgr[..., ::-1].copy()  # predictor converts BGR -> RGB
+    x = torch.from_numpy(rgb).permute(2, 0, 1)[None].float() / 255.0
+    out = t(x)
+    dets = decode_head(t.model, out["head"], conf=0.001, iou=0.6, max_det=100)[0]
+    assert dets is not None and len(dets) == len(ref.boxes), (
+        f"teacher NMS {0 if dets is None else len(dets)} vs predict {len(ref.boxes)}")
+
+    # Box geometry is compared above the boundary: at conf 0.001 a handful of
+    # near-threshold boxes differ by 1-2 px between the predictor's AutoBackend
+    # and the raw module.  At conf >= 0.05 the boxes must be identical.
+    ref05 = y.predict(bgr, imgsz=640, conf=0.05, iou=0.6, max_det=100,
+                      device="cpu", verbose=False)[0]
+    dets05 = decode_head(t.model, out["head"], conf=0.05, iou=0.6,
+                         max_det=100)[0]
+    assert len(dets05) == len(ref05.boxes), "count mismatch at conf 0.05"
+    A = dets05[:, :4].cpu().numpy()
+    B = ref05.boxes.xyxy.cpu().numpy()
+
+    def _iou(a, b):
+        ix1, iy1 = max(a[0], b[0]), max(a[1], b[1])
+        ix2, iy2 = min(a[2], b[2]), min(a[3], b[3])
+        inter = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
+        aa = (a[2] - a[0]) * (a[3] - a[1])
+        bb = (b[2] - b[0]) * (b[3] - b[1])
+        return inter / max(aa + bb - inter, 1e-9)
+
+    used, matched = set(), []
+    for b in B:
+        value, a = max(((_iou(A[j], b), j) for j in range(len(A))
+                        if j not in used), default=(0.0, -1))
+        if a >= 0:
+            used.add(a)
+        matched.append(value)
+    assert float(np.min(matched)) > 0.99, f"min IoU {min(matched):.4f}"
 
 
 def test_yolo26_e2e_loss_plus_kd_one_step():

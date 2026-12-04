@@ -20,7 +20,7 @@ source "$EXP/logs/node.env"                      # REPO PY DV_ROOT PIN_NODE HAND
 CHAIN_DIR="$EXP/logs/chain"; mkdir -p "$CHAIN_DIR"
 LINK="${CHAIN_LINK:-0}"; MAX_LINKS="${MAX_LINKS:-80}"
 export CHAIN_DIR SLURM_JOB_ID
-export JOB_END_EPOCH=$(( $(date +%s) + 24*3600 - 120 ))
+export JOB_END_EPOCH=${JOB_END_EPOCH:-$(( $(date +%s) + 24*3600 - 120 ))}
 echo "=== link $LINK job $SLURM_JOB_ID host $(hostname -s) restart ${SLURM_RESTART_COUNT:-0} $(date -Is) ==="
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 

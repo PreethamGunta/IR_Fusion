@@ -73,6 +73,7 @@ def fg_masks(batch: dict, feats: list[torch.Tensor]) -> list[torch.Tensor]:
     idx = batch.get("batch_idx")
     if boxes is not None and idx is not None and len(boxes):
         for bi, box in zip(idx.tolist(), boxes.tolist()):
+            bi = int(bi)
             x, y, bw, bh = box
             x1 = int(max(0, min(w - 1, round((x - bw / 2) * w))))
             y1 = int(max(0, min(h - 1, round((y - bh / 2) * h))))

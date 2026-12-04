@@ -212,6 +212,7 @@ def explained_variance(teacher, g, loader, root, device) -> dict:
             h, w = tgt.shape[-2:]
             mask = torch.zeros(img.shape[0], 1, h, w, device=device)
             for bi, box in zip(idx.tolist(), boxes.tolist()):
+                bi = int(bi)
                 x, y, bw, bh = box
                 x1, y1 = int(max(0, (x - bw / 2) * w)), int(max(0, (y - bh / 2) * h))
                 x2, y2 = int(min(w, (x + bw / 2) * w)), int(min(h, (y + bh / 2) * h))
