@@ -11,7 +11,7 @@ Last updated: 2026-12-04 (session 2). Update after every queue item and daily.
 | torch build | `torch 2.14.0+cu126`, `torchvision 0.29.0+cu126`, `ultralytics 8.4.138`, pycocotools present |
 | python | `/home2/home/preetham_g/.conda/envs/gateir/bin/python` (3.11.16) |
 | `r = t_node / 2.4 min` | **PENDING** — the timing item (`p0a_day0`) has not run |
-| `t_kd` (fused 9-ch epoch) | **PENDING** |
+| `t_kd` (fused 9-ch epoch) | **PENDING** — recorded automatically by `p0d` from `smoke_c_e2` |
 | expected `r` band on Ada | 1.1–1.4 |
 
 Weights (sha256, downloaded; `models/pretrained/` is gitignored):
@@ -46,7 +46,7 @@ exp12 unit tests: **39 passed** on CPU (`test_views` 9, `test_dirkd` 10,
 instruction to stop before submitting). The queue is generated and ready:
 
 ```
-experiments/12_degraded_ir_distill/slurm/queue_n2.yaml   (151 items, 526.8 A100-h)
+experiments/12_degraded_ir_distill/slurm/queue_n2.yaml   (153 items, 527.6 A100-h)
 ```
 
 The queue is portable: every path is repo-relative (or `$PY`/`$DV_ROOT`/
@@ -67,8 +67,8 @@ Chain job id / link: **n/a (not submitted)**.
 ## 2b. Smoke, portability and expected time
 
 * **Smoke (this node, CPU):** `scripts/smoke_pipeline.py` — **all checks pass**
-  in ~37 s: 39 unit tests; real 1-epoch `gt` and 1-epoch KD arm `b` on 24 frames
-  at imgsz 128 on CPU; `ref_meta.json`/`DONE`/`kd_log.csv`/stock 3-channel
+  in ~46 s: 39 unit tests; real 1-epoch `gt`, 1-epoch KD arm `b` and
+  1-epoch 9-channel fused-teacher arm `c` on 24 frames at imgsz 128 on CPU; `ref_meta.json`/`DONE`/`kd_log.csv`/stock 3-channel
   `best.pt`; `backgrounds` line present; resume short-circuit; queue dry-run;
   no machine-specific paths in tracked code/queue.
 * **Bootstrap:** `scripts/bootstrap_node.py` writes node.env, configs, refs,
@@ -78,12 +78,12 @@ Chain job id / link: **n/a (not submitted)**.
   into a different absolute path, bootstrap with `--dv-root/--src-runs` pointing
   at the shared tree, then the smoke — proves the GitHub transfer + paths.
 * **Expected wall time** (one GPU, continuous 24 h links, no queueing):
-  total **526.8 A100-h**; node hours = **526.8 × r**. At the expected Ada
-  `r ≈ 1.2–1.4` that is **~630–740 GPU-hours ≈ 26–31 days**. KD items scale with
+  total **527.6 A100-h**; node hours = **527.6 × r**. At the expected Ada
+  `r ≈ 1.2–1.4` that is **~633–739 GPU-hours ≈ 26–31 days**. KD items scale with
   the measured `t_kd / 3.6 min` instead of `r`; both are recorded on day 0.
   If `cp` stays blocked (no node-1 handoff), subtract ~31 A100-h
   (~1.5–2 days at Ada). Optional P12 is excluded.
-* **Phase estimates (A100-h):** P0 1.1 · Pilot A 5 · Pilot E1 0.2 · P3 0.6 ·
+* **Phase estimates (A100-h):** P0 2.0 · Pilot A 5 · Pilot E1 0.2 · P3 0.6 ·
   P2 G1/A2 56.4 · B1 screens 22.2 · probe/MC 7 · G3 screens 106.1 ·
   full budget 156.4 · P9 teachers 58.9 · P10 29.8 · P11 YOLO26s 67.1.
 
@@ -185,6 +185,8 @@ Empty. Nothing to hand off until a gate passes.
 |---|---|---|---:|---:|---|
 | p0a_day0 | setup | pending | 0.5 | ? | `experiments/12_degraded_ir_distill/logs/day0_done` |
 | p0b_smoke | setup | blocked | 0.6 | ? | `experiments/12_degraded_ir_distill/logs/smoke_done` |
+| p0c_smoke_c | setup | blocked | 0.7 | ? | `experiments/12_degraded_ir_distill/logs/smoke_c_done` |
+| p0d_kd_timing | cpu | blocked | 0.2 | ? | `experiments/12_degraded_ir_distill/logs/kd_timing_done` |
 | p1_pilot_A | eval | pending | 5 | ? | `experiments/12_degraded_ir_distill/results/pilot_A.json` |
 | p4_pilot_E1 | cpu | pending | 0.2 | ? | `experiments/12_degraded_ir_distill/results/pilot_E1_label_streams.json` |
 | p3_views | cpu | blocked | 0.6 | ? | `experiments/12_degraded_ir_distill/logs/views_tests.txt` |
@@ -335,6 +337,6 @@ Empty. Nothing to hand off until a gate passes.
 | eval_e_yolo26s_s2_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s2_e100_val_full.json` |
 | p12_infranet | train | blocked | 16 | ? | `experiments/12_degraded_ir_distill/logs/infranet_done` |
 
-Total planned: 526.75 A100-h
+Total planned: 527.65 A100-h
 
 <!-- QUEUE:END -->

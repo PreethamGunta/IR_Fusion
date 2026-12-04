@@ -22,6 +22,28 @@ items:
     touch "experiments/12_degraded_ir_distill/logs/smoke_done"'
   rundir: ''
   optional: false
+- id: p0c_smoke_c
+  prio: 989
+  kind: setup
+  est_a100_h: 0.7
+  requires:
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  done: experiments/12_degraded_ir_distill/logs/smoke_c_done
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm c --seed 0 --epochs 2 --name smoke_c_e2
+    && touch "experiments/12_degraded_ir_distill/logs/smoke_c_done"'
+  rundir: ''
+  optional: false
+- id: p0d_kd_timing
+  prio: 988
+  kind: cpu
+  est_a100_h: 0.2
+  requires:
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
+  done: experiments/12_degraded_ir_distill/logs/kd_timing_done
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/record_kd_timing.py" --run smoke_c_e2 && touch "experiments/12_degraded_ir_distill/logs/kd_timing_done"'
+  rundir: ''
+  optional: false
 - id: p1_pilot_A
   prio: 980
   kind: eval
@@ -101,6 +123,7 @@ items:
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/A2b_yolo12s_s0_e100/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm A2b --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/A2b_yolo12s_s0_e100
@@ -126,6 +149,7 @@ items:
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/A2c_yolo12s_s0_e100/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm A2c --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/A2c_yolo12s_s0_e100
@@ -265,6 +289,7 @@ items:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
   - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e60/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm c --seed 0 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e60
@@ -315,6 +340,7 @@ items:
   requires:
   - $HANDOFF/node1/dual_ir_e14/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e60/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 0 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e60
@@ -416,6 +442,7 @@ items:
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e60/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm c --seed 1 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e60
@@ -441,6 +468,7 @@ items:
   requires:
   - $HANDOFF/node1/dual_ir_e14/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e60/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 1 --epochs 60 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e60
@@ -1232,6 +1260,7 @@ items:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
   - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e100/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm c --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e100
@@ -1258,6 +1287,7 @@ items:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
   - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e100/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm c --seed 1 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e100
@@ -1284,6 +1314,7 @@ items:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
   - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s2_e100/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm c --seed 2 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s2_e100
@@ -1309,6 +1340,7 @@ items:
   requires:
   - $HANDOFF/node1/dual_ir_e14/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e100/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e100
@@ -1334,6 +1366,7 @@ items:
   requires:
   - $HANDOFF/node1/dual_ir_e14/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e100/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 1 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e100
@@ -1359,6 +1392,7 @@ items:
   requires:
   - $HANDOFF/node1/dual_ir_e14/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s2_e100/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 2 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s2_e100
@@ -1571,6 +1605,7 @@ items:
   requires:
   - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
   done: experiments/12_degraded_ir_distill/runs/d_yolo12s_s0_e100/DONE
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm d --seed 0 --epochs 100 --student yolo12s'
   rundir: experiments/12_degraded_ir_distill/runs/d_yolo12s_s0_e100

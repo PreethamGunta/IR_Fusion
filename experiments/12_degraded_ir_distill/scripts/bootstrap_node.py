@@ -93,8 +93,9 @@ def main() -> None:
         step("configs_exp12", "PASS" if rc == 0 else "BLOCKED", out[-300:])
         y09 = EXP09 / "configs" / "dronevehicle_v2_ir.yaml"
         if not y09.exists():
+            (EXP09 / "configs").mkdir(parents=True, exist_ok=True)
             rc, out = sh([PY, str(EXP09 / "src" / "data" / "make_dv_configs.py")])
-            step("configs_exp09", "PASS" if rc == 0 else "WARN", out[-200:])
+            step("configs_exp09", "PASS" if rc == 0 else "BLOCKED", out[-250:])
         else:
             step("configs_exp09", "PASS", "already present")
 
@@ -159,6 +160,7 @@ def main() -> None:
 
     gt = EXP09 / "results" / "gt" / "dv_v2_ir_val.json"
     if not gt.exists():
+        (EXP09 / "results" / "gt").mkdir(parents=True, exist_ok=True)
         rc, out = sh([PY, str(EXP09 / "scripts" / "make_gt_dv.py"),
                       "--modality", "ir", "--split", "val"])
         step("coco_gt_build", "PASS" if rc == 0 else "WARN", out[-250:])

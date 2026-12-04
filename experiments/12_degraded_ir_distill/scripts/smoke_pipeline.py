@@ -210,6 +210,18 @@ def main() -> None:
                    p2.returncode == 0 and "DONE exists" in (p2.stdout + p2.stderr),
                    f"exit {p2.returncode}")
 
+        # 9-channel fused teacher (E14); the path every c/d/A2 screen uses
+        from dirkd import paths as dpaths
+        if dpaths.ref_e14().exists():
+            cmd_c = common + ["--arm", "c", "--name", f"smoke_cpu_c_{STAMP}"]
+            p = run(cmd_c, f"train_smoke_cpu_c_{STAMP}", timeout=3600)
+            record("train_c_cpu_9ch", p.returncode == 0, f"exit {p.returncode}")
+            if p.returncode == 0:
+                f = check_training(f"smoke_cpu_c_{STAMP}", kd=True)
+                record("checks_c", not f, "; ".join(f) if f else "ok")
+        else:
+            record("train_c_cpu_9ch", False, "E14 reference missing")
+
     # 3. queue dry-run ---------------------------------------------------
     p = run([PY, str(EXP / "scripts" / "queue_runner.py"),
              "--queue", str(EXP / "slurm" / "queue_n2.yaml"),

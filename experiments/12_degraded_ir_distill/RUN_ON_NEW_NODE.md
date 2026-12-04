@@ -62,7 +62,7 @@ generates the COCO val GT if missing, and checks `pycocotools`, the DV tree and
 the `tcorrupt` contract. It prints PASS/WARN/BLOCKED and writes
 `logs/bootstrap.json`. `BLOCKED` means stop and read the message.
 
-## 4. Smoke test (CPU, ~40 s, safe next to any running job)
+## 4. Smoke test (CPU, ~45–60 s, safe next to any running job)
 
 ```bash
 python experiments/12_degraded_ir_distill/scripts/smoke_pipeline.py
@@ -71,7 +71,9 @@ python experiments/12_degraded_ir_distill/scripts/smoke_pipeline.py
 It must end with `READY: all smoke checks passed`. It runs the unit tests, a
 real 1-epoch `gt` and 1-epoch KD arm `b` on 24 frames at imgsz 128 on CPU,
 checks `ref_meta.json`/`DONE`/`kd_log.csv`/stock `best.pt`, the resume
-short-circuit, a queue dry-run and machine-path hygiene.
+short-circuit, the 9-channel fused-teacher path, a queue dry-run and
+machine-path hygiene. The chain then runs two GPU smokes (`gt`+`b`, then the
+9-channel `c`) and records `t_kd` from the latter before any long run.
 
 ## 5. Start the chain
 
@@ -104,6 +106,21 @@ python experiments/12_degraded_ir_distill/scripts/queue_runner.py \
   --queue experiments/12_degraded_ir_distill/slurm/queue_n2.yaml \
   --status experiments/12_degraded_ir_distill/STATUS.md --dry-run
 sed -n '/QUEUE:START/,/QUEUE:END/p' experiments/12_degraded_ir_distill/STATUS.md
+```
+
+## 7. Gates
+
+After the relevant evals exist, assemble a gate (node 1's `hier_bootstrap.py`
+owns the CIs; this writes the JSON schema + committed Markdown):
+
+```bash
+python experiments/12_degraded_ir_distill/scripts/assemble_gate.py \
+  --gate B1 \
+  --arm a:0=experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e60_val_sev135.json \
+  --arm b:0=experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_val_sev135.json \
+  --contrast b-a --decision INCONCLUSIVE \
+  --rule "b-a >= +1.0 pp mPC_heldout with clean AP no worse than 0.3 pp" \
+  --provisional
 ```
 
 ## What can be blocked (and why)

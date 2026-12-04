@@ -26,6 +26,7 @@ PROBE = f"{REL}/results/probe/clean_ir.pt"
 EXP11 = "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py"
 TRAIN = f"{REL}/scripts/train_student.py"
 SMOKE = f"{REL}/logs/smoke_done"
+SMOKE_C = f"{REL}/logs/smoke_c_done"   # 9-channel fused-teacher smoke
 
 #: A100-hour estimates (rescaling to node hours happens in STATUS).
 H = {"setup": 0.5, "screen": 4.0, "full": 6.7, "eval_full": 0.75,
@@ -72,6 +73,8 @@ def train(arm, seed, epochs, prio, requires, *, student="yolo12s",
     if epochs > 2 and SMOKE not in reqs:
         # never start a real run before the 2-epoch gt + 9-channel KD smoke
         reqs.append(SMOKE)
+    if arm in {"c", "d", "A2b", "A2c", "cp"} and SMOKE_C not in reqs:
+        reqs.append(SMOKE_C)
     add(f"train_{name}", prio, kind, est, reqs,
         f"{REL}/runs/{name}/DONE", " ".join(parts),
         f"{REL}/runs/{name}")
@@ -101,6 +104,14 @@ add("p0b_smoke", 990, "setup", H["smoke"], [f"{REL}/logs/day0_done"],
     f"\"$PY\" \"{TRAIN}\" --arm gt --seed 0 --epochs 2 --name smoke_gt_e2 && "
     f"\"$PY\" \"{TRAIN}\" --arm b --seed 0 --epochs 2 --name smoke_b_e2 && "
     f"touch \"{REL}/logs/smoke_done\"")
+add("p0c_smoke_c", 989, "setup", 0.7, [SMOKE, E14],
+    SMOKE_C,
+    f"\"$PY\" \"{TRAIN}\" --arm c --seed 0 --epochs 2 --name smoke_c_e2 && "
+    f"touch \"{REL}/logs/smoke_c_done\"")
+add("p0d_kd_timing", 988, "cpu", 0.2, [SMOKE_C],
+    f"{REL}/logs/kd_timing_done",
+    f"\"$PY\" \"{REL}/scripts/record_kd_timing.py\" --run smoke_c_e2 && "
+    f"touch \"{REL}/logs/kd_timing_done\"")
 
 # ---------------------------------------------------------------------------
 # P1 / P4: pilots
