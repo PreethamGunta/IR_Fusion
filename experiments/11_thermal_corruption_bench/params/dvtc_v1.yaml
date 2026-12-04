@@ -1,0 +1,144 @@
+# ThermalChain corruption parameters v1 (DroneVehicle thermal, 640x512, 8-bit).
+# This file is the single source of truth for every operator parameter.
+# PARAMS_SHA (tcorrupt.PARAMS_SHA) is sha256 of these bytes; changing anything
+# here changes the benchmark identity and requires a new PREREG version.
+version: 1
+base_seed: 20261204
+image:
+  width: 640
+  height: 512
+# No final JPEG re-encode at native quality: corruption is in-memory only.
+final_reencode: false
+
+# L1-L3 are the in-envelope levels; L4-L5 are stress levels.
+levels: [1, 2, 3, 4, 5]
+
+families:
+  S1_lowcontrast:
+    stage: scene
+    param: contrast_kept
+    values: {1: 0.70, 2: 0.50, 3: 0.35, 4: 0.25, 5: 0.15}
+    note: "contrast kept c around the frame mean; then D1@L1 and AGC re-stretch"
+  S2_crossover:
+    stage: scene
+    param: body_contrast_alpha
+    values: {1: 0.60, 2: 0.40, 3: 0.25, 4: 0.10, 5: -0.20}
+    eta_floor: 0.30
+    note: "box-aware thermal crossover: signed body-vs-ring contrast alpha; eta=max(alpha,.3) keeps internal texture"
+  A1_fog:
+    stage: atmosphere
+    param: transmission_tau_a_at_140m
+    visibility_m: {1: 500, 2: 300, 3: 200, 4: 150, 5: 120}
+    values: {1: 0.66, 2: 0.44, 3: 0.25, 4: 0.13, 5: 0.07}
+    path_radiance_dn: 210.0
+    note: "uniform transmission at R=140 m plus path radiance, then D1@L1 and AGC"
+  G1_altitude:
+    stage: geometry
+    param: gsd_scale
+    values: {1: 1.25, 2: 1.50, 3: 2.00, 4: 2.50, 5: 3.00}
+    note: "area downsample by s then bilinear upsample to the original size"
+  O1_defocus:
+    stage: optics
+    param: disc_radius_px
+    values: {1: 0.8, 2: 1.2, 3: 1.8, 4: 2.5, 5: 3.5}
+    gaussian_sigma: 0.5
+  O2_inertia:
+    stage: optics
+    param: exponential_tail_px
+    values: {1: 1, 2: 2, 3: 4, 4: 7, 5: 11}
+    note: "causal exponential motion tail, direction drawn per frame"
+  O3_biasfield:
+    stage: optics
+    param: [bias_p2p_dn, vignette_beta]
+    values:
+      1: [8, 0.05]
+      2: [16, 0.10]
+      3: [28, 0.15]
+      4: [40, 0.20]
+      5: [60, 0.25]
+  D1_netd:
+    stage: detector
+    param: temporal_noise_sigma_dn
+    values: {1: 2, 2: 4, 3: 7, 4: 11, 5: 16}
+  D2_stripes:
+    stage: detector
+    param: [column_sigma_dn, gain_half_width]
+    values:
+      1: [1.5, 0.005]
+      2: [3.0, 0.010]
+      3: [5.0, 0.015]
+      4: [8.0, 0.020]
+      5: [12.0, 0.030]
+    row_sigma_fraction_of_column: 0.30
+  D3_pixelfpn:
+    stage: detector
+    param: [offset_sigma_dn, gain_sigma]
+    values:
+      1: [1.5, 0.003]
+      2: [3.0, 0.006]
+      3: [5.0, 0.010]
+      4: [8.0, 0.015]
+      5: [12.0, 0.025]
+    note: "one fixed pattern per virtual sensor and severity, not per image"
+  D4_defects:
+    stage: detector
+    param: [defect_fraction, dead_lines]
+    values:
+      1: [0.0002, 0]
+      2: [0.0005, 0]
+      3: [0.0015, 1]
+      4: [0.0040, 1]
+      5: [0.0100, 2]
+  P1_agc:
+    stage: processing
+    param: [gamma, histeq_blend]
+    values:
+      1: [1.25, 0.2]
+      2: [1.50, 0.4]
+      3: [1.80, 0.6]
+      4: [2.20, 0.8]
+      5: [2.60, 1.0]
+    note: "gamma applied on a random side (gamma or 1/gamma) then blended with histogram equalisation"
+  P2_hotsource:
+    stage: processing
+    param: [span_left_to_scene, grey_levels]
+    values:
+      1: [0.60, 153]
+      2: [0.40, 102]
+      3: [0.28, 71]
+      4: [0.18, 46]
+      5: [0.10, 26]
+    note: "hot-source saturation: clip the top of the range, then quantise to few grey levels"
+  T1_jpeg:
+    stage: transport
+    param: jpeg_quality
+    values: {1: 50, 2: 30, 3: 20, 4: 12, 5: 7}
+  T2_h264:
+    stage: transport
+    param: h264_intra_crf
+    values: {1: 28, 2: 33, 3: 38, 4: 43, 5: 48}
+    preset: medium
+    note: "x264 medium, intra-only, CRF; encoded in memory through PyAV"
+
+# Compound evaluation chains. Severity is drawn per stem at eval time unless a
+# matched level is requested (chain:<id>:sev:<k>).
+chains:
+  foggy_dawn: [A1_fog, S2_crossover, D1_netd]
+  fast_weak_link: [O2_inertia, T2_h264]
+  aged_shutterless: [D3_pixelfpn, D2_stripes, O3_biasfield, D4_defects]
+  high_alt_night: [G1_altitude, S1_lowcontrast, D1_netd]
+  rain: [A1_fog, S1_lowcontrast, O3_biasfield]
+
+# Canonical photon-path order used by apply_chain (S2 before S1 in the scene
+# stage; T2 before T1 in transport).
+order:
+  scene: [S2_crossover, S1_lowcontrast]
+  atmosphere: [A1_fog]
+  geometry: [G1_altitude]
+  optics: [O1_defocus, O2_inertia, O3_biasfield]
+  detector: [D3_pixelfpn, D2_stripes, D1_netd, D4_defects]
+  processing: [P2_hotsource, P1_agc]
+  transport: [T2_h264, T1_jpeg]
+
+# S1/A1/S2 always run with L1 detector noise and the AGC re-stretch.
+auto_d1_severity: 1

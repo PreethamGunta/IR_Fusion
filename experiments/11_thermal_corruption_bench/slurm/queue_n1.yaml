@@ -1,0 +1,258 @@
+# Node-1 queue. Paths are expanded by scripts/queue_runner.py:
+#   {exp} = experiments/11_thermal_corruption_bench, {repo} = repo root, $PY = gateir python
+# prio: 0 runs first. A pending/blocked item is skipped, never waited on.
+items:
+  - id: P0a_pytest
+    prio: 0
+    kind: cpu
+    est_a100_h: 0.1
+    done: "{exp}/logs/day0_tests_done"
+    cmd: ["bash", "-lc", "set -e; $PY -m pytest {exp}/tests -q || exit 4; $PY -m pytest experiments/09_graph_fusion/tests experiments/10_ir_distillation/tests -q > {exp}/logs/day0_legacy_pytest.log 2>&1 || echo 'legacy suite failures recorded in logs/day0_legacy_pytest.log'; touch {exp}/logs/day0_tests_done"]
+
+  - id: P0a_timing
+    prio: 0
+    kind: train
+    est_a100_h: 0.5
+    est_epoch_min: 3.0
+    done: "{exp}/runs/timing_e00/DONE"
+    run_dir: "{exp}/runs/timing_e00"
+    cmd: ["$PY", "{exp}/src/controls/train_control.py", "--name", "timing_e00", "--mode", "ir", "--data", "{repo}/experiments/09_graph_fusion/configs/dronevehicle_v2_ir.yaml", "--epochs", "2", "--patience", "100", "--close-mosaic", "10", "--workers", "8", "--project", "{exp}/runs"]
+
+  - id: P3_lock_e00
+    prio: 1
+    kind: cpu
+    est_a100_h: 0.1
+    requires: ["{exp}/runs/timing_e00/DONE"]
+    done: "{exp}/results/LOCK_e00_ir.json"
+    cmd: ["$PY", "{exp}/src/tbench/make_lock_tc.py", "--exp", "e00_ir", "--weights", "{repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt", "--run-dir", "{repo}/experiments/09_graph_fusion/runs/e00_ir", "--split", "val", "--protocol", "clean", "--selection-metric", "val_clean_AP", "--selection-value", "0.58757", "--results-dir", "{exp}/results"]
+
+  - id: P3_repro_val
+    prio: 1
+    kind: eval
+    est_a100_h: 0.2
+    requires: ["{exp}/runs/timing_e00/DONE", "{repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt"]
+    done: "{exp}/results/eval/e00_ir_val_clean.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt", "--split", "val", "--protocol", "clean", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e00_ir_val_clean.json", "--run", "e00_ir", "--workers", "12"]
+
+  - id: P3_repro_test
+    prio: 1
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/results/LOCK_e00_ir.json", "{exp}/runs/timing_e00/DONE"]
+    done: "{exp}/results/eval/e00_ir_test_clean.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt", "--split", "test", "--protocol", "clean", "--lock", "{exp}/results/LOCK_e00_ir.json", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_test.json", "--out", "{exp}/results/eval/e00_ir_test_clean.json", "--run", "e00_ir", "--workers", "12"]
+
+  - id: P3_repro_paired
+    prio: 1
+    kind: eval
+    est_a100_h: 0.2
+    requires: ["{exp}/runs/timing_e00/DONE", "{repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt"]
+    done: "{exp}/results/eval/e00_ir_val_paired.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_paired_corrupt.py", "--split", "val", "--out", "{exp}/results/eval/e00_ir_val_paired.json", "--ir-conditions", "clean", "--rgb-modes", "clean", "--models", "e00={repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt:3"]
+
+  - id: P3_harness_gate
+    prio: 1
+    kind: cpu
+    est_a100_h: 0.1
+    requires: ["{exp}/results/eval/e00_ir_val_clean.json", "{exp}/results/eval/e00_ir_test_clean.json", "{exp}/results/eval/e00_ir_val_paired.json"]
+    done: "{exp}/results/gates/P3_harness_repro.json"
+    cmd: ["$PY", "{exp}/scripts/check_repro.py", "--val", "{exp}/results/eval/e00_ir_val_clean.json", "--test", "{exp}/results/eval/e00_ir_test_clean.json", "--paired", "{exp}/results/eval/e00_ir_val_paired.json"]
+
+  - id: P1a_e00fix_s0
+    prio: 2
+    kind: train
+    est_a100_h: 4
+    est_epoch_min: 3.0
+    requires: ["{exp}/runs/timing_e00/DONE"]
+    done: "{exp}/runs/e00fix_s0/DONE"
+    run_dir: "{exp}/runs/e00fix_s0"
+    cmd: ["$PY", "{exp}/src/controls/train_control.py", "--name", "e00fix_s0", "--mode", "ir", "--seed", "0", "--data", "{repo}/experiments/09_graph_fusion/configs/dronevehicle_v2_ir.yaml", "--epochs", "100", "--patience", "100", "--close-mosaic", "10", "--optimizer", "MuSGD", "--workers", "8", "--project", "{exp}/runs"]
+
+  - id: P1a_e00fix_s1
+    prio: 2
+    kind: train
+    est_a100_h: 4
+    est_epoch_min: 3.0
+    requires: ["{exp}/runs/timing_e00/DONE"]
+    done: "{exp}/runs/e00fix_s1/DONE"
+    run_dir: "{exp}/runs/e00fix_s1"
+    cmd: ["$PY", "{exp}/src/controls/train_control.py", "--name", "e00fix_s1", "--mode", "ir", "--seed", "1", "--data", "{repo}/experiments/09_graph_fusion/configs/dronevehicle_v2_ir.yaml", "--epochs", "100", "--patience", "100", "--close-mosaic", "10", "--optimizer", "MuSGD", "--workers", "8", "--project", "{exp}/runs"]
+
+  - id: P1a_e00fix_s2
+    prio: 2
+    kind: train
+    est_a100_h: 4
+    est_epoch_min: 3.0
+    requires: ["{exp}/runs/timing_e00/DONE"]
+    done: "{exp}/runs/e00fix_s2/DONE"
+    run_dir: "{exp}/runs/e00fix_s2"
+    cmd: ["$PY", "{exp}/src/controls/train_control.py", "--name", "e00fix_s2", "--mode", "ir", "--seed", "2", "--data", "{repo}/experiments/09_graph_fusion/configs/dronevehicle_v2_ir.yaml", "--epochs", "100", "--patience", "100", "--close-mosaic", "10", "--optimizer", "MuSGD", "--workers", "8", "--project", "{exp}/runs"]
+
+  - id: P1b_dualir_e14_s0
+    prio: 3
+    kind: train
+    est_a100_h: 8
+    est_epoch_min: 4.2
+    requires: ["{exp}/runs/timing_e00/DONE", "{repo}/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt"]
+    done: "{exp}/runs/dualir_e14_s0/DONE"
+    run_dir: "{exp}/runs/dualir_e14_s0"
+    cmd: ["$PY", "{exp}/src/controls/train_control.py", "--name", "dualir_e14_s0", "--mode", "pair", "--fuse", "E14", "--dual-mode", "irir", "--seed", "0", "--data", "{repo}/experiments/09_graph_fusion/configs/dronevehicle_v2_paired.yaml", "--rgb-yaml", "{repo}/experiments/09_graph_fusion/configs/dronevehicle_v2_ir.yaml", "--epochs", "100", "--patience", "100", "--close-mosaic", "10", "--optimizer", "MuSGD", "--workers", "8", "--project", "{exp}/runs"]
+
+  - id: P5_yolo12m_ir_s0
+    prio: 4
+    kind: train
+    est_a100_h: 12
+    est_epoch_min: 6.5
+    requires: ["{exp}/runs/timing_e00/DONE", "{repo}/models/pretrained/yolo12m.pt"]
+    done: "{exp}/runs/yolo12m_ir_s0/DONE"
+    run_dir: "{exp}/runs/yolo12m_ir_s0"
+    cmd: ["$PY", "{exp}/src/controls/train_control.py", "--name", "yolo12m_ir_s0", "--mode", "ir", "--pretrained", "{repo}/models/pretrained/yolo12m.pt", "--seed", "0", "--data", "{repo}/experiments/09_graph_fusion/configs/dronevehicle_v2_ir.yaml", "--epochs", "100", "--patience", "100", "--close-mosaic", "10", "--optimizer", "MuSGD", "--workers", "8", "--project", "{exp}/runs"]
+
+  - id: P6_e14_rgbdrop_s0
+    prio: 5
+    kind: train
+    est_a100_h: 9
+    est_epoch_min: 4.2
+    requires: ["{exp}/runs/timing_e00/DONE", "{repo}/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt"]
+    done: "{exp}/runs/e14_rgbdrop_s0/DONE"
+    run_dir: "{exp}/runs/e14_rgbdrop_s0"
+    cmd: ["$PY", "{exp}/src/controls/train_control.py", "--name", "e14_rgbdrop_s0", "--mode", "pair", "--fuse", "E14", "--dual-mode", "pair_rgbdrop", "--p-drop", "0.3", "--seed", "0", "--data", "{repo}/experiments/09_graph_fusion/configs/dronevehicle_v2_paired.yaml", "--rgb-yaml", "{repo}/experiments/09_graph_fusion/configs/dronevehicle_v2_rgb.yaml", "--epochs", "100", "--patience", "100", "--close-mosaic", "10", "--optimizer", "MuSGD", "--workers", "8", "--project", "{exp}/runs"]
+
+  - id: P7_yolo26s_ir_s0
+    prio: 6
+    kind: train
+    est_a100_h: 5
+    est_epoch_min: 3.0
+    requires: ["{exp}/runs/timing_e00/DONE", "{repo}/models/pretrained/yolo26s.pt"]
+    done: "{exp}/runs/yolo26s_ir_s0/DONE"
+    run_dir: "{exp}/runs/yolo26s_ir_s0"
+    cmd: ["$PY", "{exp}/src/controls/train_control.py", "--name", "yolo26s_ir_s0", "--mode", "ir", "--pretrained", "{repo}/models/pretrained/yolo26s.pt", "--seed", "0", "--data", "{repo}/experiments/09_graph_fusion/configs/dronevehicle_v2_ir.yaml", "--epochs", "100", "--patience", "100", "--close-mosaic", "10", "--optimizer", "MuSGD", "--workers", "8", "--project", "{exp}/runs"]
+
+  - id: P4_e00_val_full
+    prio: 7
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{exp}/results/eval/e00_ir_val_clean.json"]
+    done: "{exp}/results/eval/e00_ir_val_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e00_ir_val_full.json", "--run", "e00_ir", "--workers", "12"]
+
+  - id: P4_g0_gate
+    prio: 7
+    kind: cpu
+    est_a100_h: 0.1
+    requires: ["{exp}/results/eval/e00_ir_val_full.json"]
+    done: "{exp}/results/gates/G0_benchmark_sanity.json"
+    cmd: ["$PY", "{exp}/scripts/g0_sanity.py", "--observed", "{exp}/results/eval/e00_ir_val_full.json"]
+
+  - id: P4_e14_val_full
+    prio: 7
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{repo}/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt"]
+    done: "{exp}/results/eval/e14_val_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{repo}/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e14_val_full.json", "--run", "e14_v2_100ep", "--workers", "12"]
+
+  - id: P4_e30_val_full
+    prio: 7
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{repo}/experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt"]
+    done: "{exp}/results/eval/e30_val_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{repo}/experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e30_val_full.json", "--run", "e30_v2_100ep", "--workers", "12"]
+
+  - id: P4_e10_val_full
+    prio: 7
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{repo}/experiments/09_graph_fusion/runs/e10_v2_100ep/weights/best.pt"]
+    done: "{exp}/results/eval/e10_val_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{repo}/experiments/09_graph_fusion/runs/e10_v2_100ep/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e10_val_full.json", "--run", "e10_v2_100ep", "--workers", "12"]
+
+  - id: P4_e00fix_s0_val_full
+    prio: 8
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{exp}/runs/e00fix_s0/DONE"]
+    done: "{exp}/results/eval/e00fix_s0_val_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{exp}/runs/e00fix_s0/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e00fix_s0_val_full.json", "--run", "e00fix_s0", "--workers", "12"]
+
+  - id: P4_e00fix_s1_val_full
+    prio: 8
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{exp}/runs/e00fix_s1/DONE"]
+    done: "{exp}/results/eval/e00fix_s1_val_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{exp}/runs/e00fix_s1/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e00fix_s1_val_full.json", "--run", "e00fix_s1", "--workers", "12"]
+
+  - id: P4_e00fix_s2_val_full
+    prio: 8
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{exp}/runs/e00fix_s2/DONE"]
+    done: "{exp}/results/eval/e00fix_s2_val_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{exp}/runs/e00fix_s2/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e00fix_s2_val_full.json", "--run", "e00fix_s2", "--workers", "12"]
+
+  - id: P4_dualir_val_full
+    prio: 8
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{exp}/runs/dualir_e14_s0/DONE"]
+    done: "{exp}/results/eval/dualir_e14_s0_val_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_paired_corrupt.py", "--out", "{exp}/results/eval/dualir_e14_s0_val_full.json", "--ir-conditions", "clean,fam:D1_netd:sev:3,fam:O1_defocus:sev:3,fam:S1_lowcontrast:sev:3,fam:A1_fog:sev:3", "--rgb-modes", "clean,missing,blur3", "--models", "dualir={exp}/runs/dualir_e14_s0/weights/best.pt:6", "e00={repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt:3"]
+
+  - id: P9_similarity
+    prio: 9
+    kind: eval
+    est_a100_h: 4
+    requires: ["{exp}/results/eval/e00_ir_val_clean.json"]
+    done: "{exp}/results/similarity_val.json"
+    cmd: ["$PY", "{exp}/src/tbench/similarity.py", "--limit", "500", "--out", "{exp}/results/similarity_val.json"]
+
+  - id: P9_spectral
+    prio: 9
+    kind: eval
+    est_a100_h: 6
+    requires: ["{exp}/results/eval/e00_ir_val_clean.json"]
+    done: "{exp}/results/spectral_val.json"
+    cmd: ["$PY", "{exp}/src/tbench/spectral.py", "--weights", "{repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt", "--out", "{exp}/results/spectral_val.json"]
+
+  # ---- blocked on node 2 / external assets (skipped, never waited on) ----
+  - id: P8_uniri_split
+    prio: 20
+    kind: cpu
+    est_a100_h: 0.1
+    requires: ["{repo}/data/uniri_tid/conditions.csv"]
+    done: "{exp}/results/uniri_clear_split.json"
+    cmd: ["$PY", "{exp}/scripts/uniri_clear_split.py", "--out", "{exp}/results/uniri_clear_split.json"]
+
+  - id: P8_uniri_student
+    prio: 21
+    kind: train
+    est_a100_h: 5
+    est_epoch_min: 3.0
+    requires: ["{repo}/experiments/12_degraded_ir_distill/src/dirkd/VIEWS_FROZEN"]
+    done: "{exp}/runs/uniri_aug_s0/DONE"
+    cmd: ["$PY", "-c", "print('BLOCKED: wire node-2 train_student.py --arm a after VIEWS_FROZEN'); raise SystemExit(4)"]
+
+  - id: P10_dvc
+    prio: 22
+    kind: cpu
+    est_a100_h: 0.1
+    done: "{exp}/results/dvc_status.json"
+    cmd: ["$PY", "{exp}/scripts/dvc_prepare.py", "--out", "{exp}/results/dvc_status.json"]
+
+  - id: P11_loso
+    prio: 23
+    kind: train
+    est_a100_h: 32
+    requires: ["{repo}/experiments/12_degraded_ir_distill/src/dirkd/VIEWS_FROZEN"]
+    done: "{exp}/runs/loso/DONE"
+    cmd: ["$PY", "-c", "print('BLOCKED: needs node-2 arm (a) CLI'); raise SystemExit(4)"]
+
+  - id: P14_locked_test
+    prio: 30
+    kind: eval
+    est_a100_h: 80
+    requires: ["{exp}/results/LOCK_e00_ir.json"]
+    done: "{exp}/results/eval/locked_test_done"
+    cmd: ["$PY", "-c", "print('BLOCKED: waits for node-2 hand-offs and their LOCKs'); raise SystemExit(4)"]
