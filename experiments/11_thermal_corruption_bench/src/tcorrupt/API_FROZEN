@@ -1,0 +1,6 @@
+API_VERSION=1.0
+params_sha=1886c5881471ce1901aecd34ec14bd2730209dca2974b8378c644c03f273508e
+split_sha=d888392d89419eff09b95630fcd39ef747387c64fcea1794df89dc795e0d6619
+commit=2fafd7cababcdfe59d8fa34c84d0128e62bc7480
+frozen_utc=2026-12-04T21:48:16Z
+note=Signatures change after this point only with node 2's agreement recorded in both STATUS.md files. No git tag is created.

@@ -8,8 +8,8 @@ Last updated: 2026-12-04 (day-0 setup, code complete, **not launched**)
 |---|---|
 | GPU (in allocation) | NVIDIA RTX 6000 Ada Generation, 48,508 MiB, cc 8.9 |
 | Driver | 580.178.04 |
-| `r = t_node / 2.4` | **0.646** (PROVISIONAL: smoke timing run at 1.551 min/epoch; clean re-measure queued) |
-| `t_cond_val` (clean predict+score 1,469 val) | **0.79 min** (47.4 s); add ~0.1 min for corruption |
+| `r = t_node / 2.4` | **0.693** (chain timing run: 1.663 min/epoch; PROVISIONAL until P1a wall time) |
+| `t_cond_val` (clean predict+score 1,469 val) | **0.79 min** (47.4 s, measured twice); add ~0.1 min for corruption |
 | Env | `/home2/home/preetham_g/.conda/envs/gateir/bin/python` |
 | Python / torch | 3.11.16 / `2.14.0+cu126` (torchvision `0.29.0+cu126`) |
 | Ultralytics / pycocotools | `8.4.138` / present |
@@ -32,6 +32,7 @@ GPU fields must be re-confirmed **inside** the first allocation
 | Chain job id | **10731** (tmux `nqa`, node `ub`) |
 | Link | 0 |
 | State | RUNNING since 2026-12-04T21:42Z; 24 h, 1 GPU, 16 CPU, 64 GB, `MAX_LINKS=60` |
+| Current item | `P1a_e00fix_s0` (started 21:48Z; ~2.8 h expected) |
 | Monitor | `tmux attach -t nqa` (tails `logs/slurm/nqa_10731.out`) |
 
 Do not start a second chain while `squeue -u $USER -h -n nqa` is non-empty.
@@ -47,26 +48,26 @@ measured. The runner rewrites this table after every item.
 |---|---:|---|---:|---:|---:|---|
 | P0a_preflight | 0 | done | 0.2 |  |  |  |
 | P0a_pytest | 0 | done | 0.1 |  | 0.03 |  |
-| P0a_timing | 0 | ready | 0.5 |  |  | {exp}/runs/timing_e00 |
-| P0a_timing_report | 1 | blocked | 0.1 |  |  |  |
-| P2_characterise | 1 | ready | 0.5 |  |  |  |
+| P0a_timing | 0 | done | 0.5 |  | 0.07 | {exp}/runs/timing_e00 |
+| P0a_timing_report | 1 | done | 0.1 |  | 0.0 |  |
+| P2_characterise | 1 | done | 0.5 |  | 0.0 |  |
 | P3_harness_gate | 1 | done | 0.1 |  |  |  |
 | P3_lock_e00 | 1 | done | 0.1 |  |  |  |
 | P3_repro_paired | 1 | done | 0.2 |  |  |  |
 | P3_repro_test | 1 | done | 0.3 |  |  |  |
 | P3_repro_val | 1 | done | 0.2 |  |  |  |
-| P0b_freeze | 2 | ready | 0.1 |  |  |  |
-| P1a_e00fix_s0 | 2 | blocked | 4 |  |  | {exp}/runs/e00fix_s0 |
-| P1a_e00fix_s1 | 2 | blocked | 4 |  |  | {exp}/runs/e00fix_s1 |
-| P1a_e00fix_s2 | 2 | blocked | 4 |  |  | {exp}/runs/e00fix_s2 |
+| P0b_freeze | 2 | done | 0.1 |  | 0.0 |  |
+| P1a_e00fix_s0 | 2 | ready | 4 |  |  | {exp}/runs/e00fix_s0 |
+| P1a_e00fix_s1 | 2 | ready | 4 |  |  | {exp}/runs/e00fix_s1 |
+| P1a_e00fix_s2 | 2 | ready | 4 |  |  | {exp}/runs/e00fix_s2 |
 | P2_severity_tables | 2 | ready | 0.5 |  |  |  |
-| P1b_dualir_e14_s0 | 3 | blocked | 8 |  |  | {exp}/runs/dualir_e14_s0 |
+| P1b_dualir_e14_s0 | 3 | ready | 8 |  |  | {exp}/runs/dualir_e14_s0 |
 | P2_lock_params | 3 | blocked | 0.1 |  |  |  |
-| P5_yolo12m_ir_s0 | 4 | blocked | 12 |  |  | {exp}/runs/yolo12m_ir_s0 |
-| P6_e14_rgbdrop_s0 | 5 | blocked | 9 |  |  | {exp}/runs/e14_rgbdrop_s0 |
-| P7_yolo26s_ir_s0 | 6 | blocked | 5 |  |  | {exp}/runs/yolo26s_ir_s0 |
-| P7_yolo26s_ir_s1 | 6 | blocked | 5 |  |  | {exp}/runs/yolo26s_ir_s1 |
-| P7_yolo26s_ir_s2 | 6 | blocked | 5 |  |  | {exp}/runs/yolo26s_ir_s2 |
+| P5_yolo12m_ir_s0 | 4 | ready | 12 |  |  | {exp}/runs/yolo12m_ir_s0 |
+| P6_e14_rgbdrop_s0 | 5 | ready | 9 |  |  | {exp}/runs/e14_rgbdrop_s0 |
+| P7_yolo26s_ir_s0 | 6 | ready | 5 |  |  | {exp}/runs/yolo26s_ir_s0 |
+| P7_yolo26s_ir_s1 | 6 | ready | 5 |  |  | {exp}/runs/yolo26s_ir_s1 |
+| P7_yolo26s_ir_s2 | 6 | ready | 5 |  |  | {exp}/runs/yolo26s_ir_s2 |
 | P4_e00_val_full | 7 | ready | 1.5 |  |  |  |
 | P4_e10_val_full | 7 | ready | 1.5 |  |  |  |
 | P4_e14_val_full | 7 | ready | 1.5 |  |  |  |
@@ -128,6 +129,7 @@ measured. The runner rewrites this table after every item.
 | Gate | Decision | Notes |
 |---|---|---|
 | `P3_harness_repro` | **PASS** | val 0.587382, test 0.578286, paired 0.588333 (smoke 10729) |
+| API freeze | **DONE** | `src/tcorrupt/API_FROZEN`, version 1.0, commit 2fafd7c |
 | `G0_benchmark_sanity` | PENDING | needs P4 |
 | `calibration_realism` | PENDING | needs P2 datasets/lock |
 | `pilot_C`, `pilot_D`, `pilot_E2` | PENDING | — |
