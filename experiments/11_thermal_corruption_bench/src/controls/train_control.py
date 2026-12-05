@@ -140,7 +140,9 @@ def main() -> None:
     rest = _set(rest, "--optimizer", "MuSGD")
 
     if ctrl.dual_mode != "none":
-        sys.path.insert(0, str(EXP / "src"))
+        for _p in (str(EXP / "src"), str(EXP09 / "src")):
+            if _p not in sys.path:
+                sys.path.insert(0, _p)
         from controls.dual_ir_dataset import install_dual_ir
         install_dual_ir(ctrl.dual_mode, p_drop=ctrl.p_drop,
                         seed=int(_get(rest, "--seed", 0)))

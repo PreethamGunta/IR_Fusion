@@ -29,11 +29,11 @@ GPU fields must be re-confirmed **inside** the first allocation
 
 | Field | Value |
 |---|---|
-| Chain job id | **10731** (tmux `nqa`, node `ub`) |
-| Link | 0 |
-| State | RUNNING since 2026-12-04T21:42Z; 24 h, 1 GPU, 16 CPU, 64 GB, `MAX_LINKS=60` |
-| Current item | `P1a_e00fix_s0` (started 21:48Z; ~2.8 h expected) |
-| Monitor | `tmux attach -t nqa` (tails `logs/slurm/nqa_10731.out`) |
+| Previous chain | **10731** COMPLETED 2026-12-05T06:12Z after **8:30:05** (not the 24 h limit) |
+| Cause | `P1b_dualir_e14_s0` crashed instantly: `ModuleNotFoundError: No module named 'gfdata'`; three identical crashes stopped the chain |
+| Finished before the crash | `e00fix_s0/s1/s2` all 100 epochs + DONE (wall 2.768 / 2.743 / 2.774 h), timing, characterisation, API freeze, all P3 gates |
+| Fix | `controls/dual_ir_dataset.py` now resolves `09/src` itself; `train_control.py` also adds it; a one-time 1-epoch dual-IR smoke PASSED |
+| Relaunch | tmux `nqa` → `salloc` 24 h → each queue item via `srun`; monitor `tmux attach -t nqa` |
 
 Do not start a second chain while `squeue -u $USER -h -n nqa` is non-empty.
 Stop only with `logs/chain/PAUSE`; never `scancel` an allocation.
@@ -47,21 +47,21 @@ measured. The runner rewrites this table after every item.
 | id | prio | status | est A100-h | est node-h | actual h | run dir |
 |---|---:|---|---:|---:|---:|---|
 | P0a_preflight | 0 | done | 0.2 |  |  |  |
-| P0a_pytest | 0 | done | 0.1 |  | 0.03 |  |
-| P0a_timing | 0 | done | 0.5 |  | 0.07 | {exp}/runs/timing_e00 |
-| P0a_timing_report | 1 | done | 0.1 |  | 0.0 |  |
-| P2_characterise | 1 | done | 0.5 |  | 0.0 |  |
+| P0a_pytest | 0 | done | 0.1 |  |  |  |
+| P0a_timing | 0 | done | 0.5 |  |  | {exp}/runs/timing_e00 |
+| P0a_timing_report | 1 | done | 0.1 |  |  |  |
+| P2_characterise | 1 | done | 0.5 |  |  |  |
 | P3_harness_gate | 1 | done | 0.1 |  |  |  |
 | P3_lock_e00 | 1 | done | 0.1 |  |  |  |
 | P3_repro_paired | 1 | done | 0.2 |  |  |  |
 | P3_repro_test | 1 | done | 0.3 |  |  |  |
 | P3_repro_val | 1 | done | 0.2 |  |  |  |
-| P0b_freeze | 2 | done | 0.1 |  | 0.0 |  |
-| P1a_e00fix_s0 | 2 | ready | 4 |  |  | {exp}/runs/e00fix_s0 |
-| P1a_e00fix_s1 | 2 | ready | 4 |  |  | {exp}/runs/e00fix_s1 |
-| P1a_e00fix_s2 | 2 | ready | 4 |  |  | {exp}/runs/e00fix_s2 |
-| P2_severity_tables | 2 | ready | 0.5 |  |  |  |
-| P1b_dualir_e14_s0 | 3 | ready | 8 |  |  | {exp}/runs/dualir_e14_s0 |
+| P0b_freeze | 2 | done | 0.1 |  |  |  |
+| P1a_e00fix_s0 | 2 | done | 4 |  |  | {exp}/runs/e00fix_s0 |
+| P1a_e00fix_s1 | 2 | done | 4 |  |  | {exp}/runs/e00fix_s1 |
+| P1a_e00fix_s2 | 2 | done | 4 |  |  | {exp}/runs/e00fix_s2 |
+| P2_severity_tables | 2 | done | 0.5 |  |  |  |
+| P1b_dualir_e14_s0 | 3 | ready | 8 |  | 0.0 | {exp}/runs/dualir_e14_s0 |
 | P2_lock_params | 3 | blocked | 0.1 |  |  |  |
 | P5_yolo12m_ir_s0 | 4 | ready | 12 |  |  | {exp}/runs/yolo12m_ir_s0 |
 | P6_e14_rgbdrop_s0 | 5 | ready | 9 |  |  | {exp}/runs/e14_rgbdrop_s0 |
@@ -74,17 +74,17 @@ measured. The runner rewrites this table after every item.
 | P4_e30_val_full | 7 | ready | 1.5 |  |  |  |
 | P4_g0_gate | 7 | blocked | 0.1 |  |  |  |
 | P4_dualir_val_full | 8 | blocked | 1.5 |  |  |  |
-| P4_e00fix_s0_val_full | 8 | blocked | 1.5 |  |  |  |
-| P4_e00fix_s1_val_full | 8 | blocked | 1.5 |  |  |  |
-| P4_e00fix_s2_val_full | 8 | blocked | 1.5 |  |  |  |
+| P4_e00fix_s0_val_full | 8 | ready | 1.5 |  |  |  |
+| P4_e00fix_s1_val_full | 8 | ready | 1.5 |  |  |  |
+| P4_e00fix_s2_val_full | 8 | ready | 1.5 |  |  |  |
 | P4_paired_core | 8 | ready | 3 |  |  |  |
 | P2_s2_leakage | 9 | blocked | 1 |  |  |  |
 | P6_regret_rgbdrop | 9 | blocked | 2 |  |  |  |
 | P9_similarity | 9 | ready | 4 |  |  |  |
 | P9_spectral | 9 | ready | 6 |  |  |  |
-| P1a_handoff_s0 | 10 | blocked | 0.1 |  |  |  |
-| P1a_handoff_s1 | 10 | blocked | 0.1 |  |  |  |
-| P1a_handoff_s2 | 10 | blocked | 0.1 |  |  |  |
+| P1a_handoff_s0 | 10 | ready | 0.1 |  |  |  |
+| P1a_handoff_s1 | 10 | ready | 0.1 |  |  |  |
+| P1a_handoff_s2 | 10 | ready | 0.1 |  |  |  |
 | P1b_handoff_dualir | 10 | blocked | 0.1 |  |  |  |
 | A6_headroom | 12 | blocked | 14 |  |  |  |
 | P8_uniri_split | 20 | done | 0.1 |  |  |  |
@@ -150,15 +150,19 @@ None yet. Reference facts only:
 
 All are **PROVISIONAL** until re-scored through the ThermalChain harness.
 
-### Live (2026-12-04T22:06Z, chain 10731)
+### P1a seed spread (2026-12-05, **PROVISIONAL**, pycocotools clean val)
 
-- `P1a_e00fix_s0` is at epoch 9/100: mAP50 **0.720**, mAP50-95 **0.512** at
-  epoch 9 (epoch 8: 0.740 / 0.526); ~103 s/epoch, ETA **~00:40Z**.
-- GPU 73–87%, **7,966 / 49,140 MiB**, 78 °C, 269/300 W, throttle reason `0x4`
-  (SW power cap, expected); only our training PID is on the GPU.
-- No Traceback, OOM, NaN/non-finite or CUDA errors in the chain log.
-- Measured epoch time implies `r ≈ 0.72`, consistent with the clean timing
-  run (`r = 0.693`).
+| seed | val AP | wall |
+|---|---:|---:|
+| s0 | 0.582928 | 2.768 h |
+| s1 | 0.591290 | 2.743 h |
+| s2 | 0.590227 | 2.774 h |
+
+- mean **0.588148**, sd **0.455 pp**, range **0.836 pp**.
+- `sd > 0.4 pp` → every pp threshold is scaled by **×1.138**.
+- single-seed decisive threshold **0.910 pp**; MDE at 5 seeds **0.570 pp**.
+- Report: `reports/P1a_seed_spread.md`. No training run was repeated; the
+  three checkpoints were only evaluated.
 
 ## 6. Blockers and questions for the user
 
@@ -171,14 +175,19 @@ All are **PROVISIONAL** until re-scored through the ThermalChain harness.
 4. **INT8 corrupted calibration.** Clean calibration is implemented; the
    corrupted-set ablation needs a custom TensorRT calibrator and is not silently
    substituted. Ask before adding it.
-5. **Legacy test cwd.** `test_close_mosaic_is_noop` failed only because pytest
+5. **Incident 2026-12-05.** The old chain stopped because `gfdata` was not on
+   `sys.path` before the dual-IR import. Fixed in `dual_ir_dataset.py` and
+   `train_control.py`; a 1-epoch dual-IR smoke passed. The already-finished
+   s0/s1/s2 runs, their evals, the seed spread and the s0 handoff are marked
+   done, so the queue will not repeat them.
+6. **Legacy test cwd.** `test_close_mosaic_is_noop` failed only because pytest
    ran from the repo root while the test uses relative `configs/...` paths. It
    is not a model regression; the queue now runs the 09 and 10 suites from their
    own directories with `PYTHONPATH=src`.
-6. **Stray smoke artifacts.** `experiments/09_graph_fusion/experiments/11_...`
+7. **Stray smoke artifacts.** `experiments/09_graph_fusion/experiments/11_...`
    (88 MB) was created by the relative-path smoke bug. It is untracked and not
    used. Ask before deleting.
-7. **Jetson latency** is not available; C4 numbers will be RTX 6000 Ada unless
+8. **Jetson latency** is not available; C4 numbers will be RTX 6000 Ada unless
    the user provides access.
 
 ## 7. Hand-off log (`$HANDOFF/node1/`)

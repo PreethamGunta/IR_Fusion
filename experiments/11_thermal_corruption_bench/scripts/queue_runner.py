@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -69,6 +70,8 @@ def main() -> None:
     ap.add_argument("--queue", required=True)
     ap.add_argument("--status", required=True)
     ap.add_argument("--once", action="store_true")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="print the selected item and command, then exit")
     args = ap.parse_args()
 
     qpath = Path(args.queue)
@@ -103,8 +106,15 @@ def main() -> None:
         cmd = [_expand(c) for c in item["cmd"]]
         env = dict(os.environ)
         env["CHAIN_DIR"] = str(EXP / "logs" / "chain")
+        jid = env.get("TC_SRUN_JOBID")
+        if jid and shutil.which("srun"):
+            cmd = ["srun", "--jobid", str(jid), "--ntasks=1",
+                   "--cpus-per-task=16", "--kill-on-bad-exit=1", "--"] + cmd
         print(f"[queue] start {item['id']} at {time.strftime('%Y-%m-%dT%H:%M:%S')}")
         print(f"[queue] cmd {' '.join(cmd)}", flush=True)
+        if args.dry_run:
+            print(f"[queue] DRY-RUN selected {item['id']}; not executing")
+            return 0
         t0 = time.time()
         rc = subprocess.run(cmd, cwd=str(REPO), env=env).returncode
         dt = time.time() - t0

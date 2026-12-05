@@ -98,6 +98,39 @@ items:
     run_dir: "{exp}/runs/e00fix_s2"
     cmd: ["$PY", "{exp}/src/controls/train_control.py", "--name", "e00fix_s2", "--mode", "ir", "--seed", "2", "--data", "{repo}/experiments/09_graph_fusion/configs/dronevehicle_v2_ir.yaml", "--epochs", "100", "--patience", "100", "--close-mosaic", "10", "--optimizer", "MuSGD", "--workers", "8", "--project", "{exp}/runs"]
 
+
+  - id: P1a_eval_clean_s0
+    prio: 3
+    kind: eval
+    est_a100_h: 0.2
+    requires: ["{exp}/runs/e00fix_s0/DONE"]
+    done: "{exp}/results/eval/e00fix_s0_val_clean.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{exp}/runs/e00fix_s0/weights/best.pt", "--split", "val", "--protocol", "clean", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e00fix_s0_val_clean.json", "--run", "e00fix_s0", "--workers", "12"]
+
+  - id: P1a_eval_clean_s1
+    prio: 3
+    kind: eval
+    est_a100_h: 0.2
+    requires: ["{exp}/runs/e00fix_s1/DONE"]
+    done: "{exp}/results/eval/e00fix_s1_val_clean.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{exp}/runs/e00fix_s1/weights/best.pt", "--split", "val", "--protocol", "clean", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e00fix_s1_val_clean.json", "--run", "e00fix_s1", "--workers", "12"]
+
+  - id: P1a_eval_clean_s2
+    prio: 3
+    kind: eval
+    est_a100_h: 0.2
+    requires: ["{exp}/runs/e00fix_s2/DONE"]
+    done: "{exp}/results/eval/e00fix_s2_val_clean.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{exp}/runs/e00fix_s2/weights/best.pt", "--split", "val", "--protocol", "clean", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e00fix_s2_val_clean.json", "--run", "e00fix_s2", "--workers", "12"]
+
+  - id: P1a_seed_spread
+    prio: 3
+    kind: cpu
+    est_a100_h: 0.1
+    requires: ["{exp}/results/eval/e00fix_s0_val_clean.json", "{exp}/results/eval/e00fix_s1_val_clean.json", "{exp}/results/eval/e00fix_s2_val_clean.json"]
+    done: "{exp}/results/seed_spread.json"
+    cmd: ["$PY", "{exp}/scripts/seed_spread.py", "--run", "s0={exp}/results/eval/e00fix_s0_val_clean.json", "--run", "s1={exp}/results/eval/e00fix_s1_val_clean.json", "--run", "s2={exp}/results/eval/e00fix_s2_val_clean.json", "--out", "{exp}/results/seed_spread.json", "--report", "{exp}/reports/P1a_seed_spread.md"]
+
   - id: P1b_dualir_e14_s0
     prio: 3
     kind: train
@@ -316,7 +349,7 @@ items:
     cmd: ["$PY", "{exp}/scripts/s2_leakage.py", "--weights", "{repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt", "--run", "e00_ir", "--limit", "300", "--out", "{exp}/results/s2_leakage_e00.json"]
 
   - id: P1a_handoff_s0
-    prio: 10
+    prio: 3
     kind: cpu
     est_a100_h: 0.1
     requires: ["{exp}/runs/e00fix_s0/DONE"]
@@ -324,7 +357,7 @@ items:
     cmd: ["bash", "-lc", "$PY {exp}/scripts/handoff.py --run {exp}/runs/e00fix_s0 && touch {exp}/results/handoff_e00fix_s0.done"]
 
   - id: P1a_handoff_s1
-    prio: 10
+    prio: 3
     kind: cpu
     est_a100_h: 0.1
     requires: ["{exp}/runs/e00fix_s1/DONE"]
@@ -332,7 +365,7 @@ items:
     cmd: ["bash", "-lc", "$PY {exp}/scripts/handoff.py --run {exp}/runs/e00fix_s1 && touch {exp}/results/handoff_e00fix_s1.done"]
 
   - id: P1a_handoff_s2
-    prio: 10
+    prio: 3
     kind: cpu
     est_a100_h: 0.1
     requires: ["{exp}/runs/e00fix_s2/DONE"]
@@ -340,7 +373,7 @@ items:
     cmd: ["bash", "-lc", "$PY {exp}/scripts/handoff.py --run {exp}/runs/e00fix_s2 && touch {exp}/results/handoff_e00fix_s2.done"]
 
   - id: P1b_handoff_dualir
-    prio: 10
+    prio: 3
     kind: cpu
     est_a100_h: 0.1
     requires: ["{exp}/runs/dualir_e14_s0/DONE"]
