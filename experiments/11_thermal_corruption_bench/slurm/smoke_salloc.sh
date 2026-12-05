@@ -28,7 +28,6 @@ run() {
 }
 
 echo "=== salloc smoke job $SLURM_JOB_ID on $(hostname -s) $(date -Is) ==="
-run gpu bash -lc "nvidia-smi --query-gpu=name,memory.total,compute_cap,driver_version --format=csv"
 run torch "$PY" -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0)); assert torch.cuda.is_available()"
 
 # Selection must skip the three finished training runs.
