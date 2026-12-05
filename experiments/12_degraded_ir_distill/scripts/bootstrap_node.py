@@ -49,6 +49,8 @@ def main() -> None:
     ap.add_argument("--pin-node", default=None)
     ap.add_argument("--download", action="store_true",
                     help="download missing pretrained weights (login node)")
+    ap.add_argument("--install-deps", action="store_true",
+                    help="pip-install missing python deps (pycocotools, av)")
     ap.add_argument("--skip-refs", action="store_true")
     ap.add_argument("--skip-configs", action="store_true")
     args = ap.parse_args()
@@ -143,11 +145,25 @@ def main() -> None:
          "missing: " + (", ".join(missing) if missing else "none"))
 
     # ---- environment --------------------------------------------------
-    try:
-        import pycocotools  # noqa: F401
-        step("pycocotools", "PASS", "import ok")
-    except Exception as exc:
-        step("pycocotools", "WARN", f"{exc} (pip install pycocotools==2.0.11)")
+    deps = {}
+    for name, pin in (("pycocotools", "pycocotools==2.0.11"),
+                      ("av", "av==18.1.1")):
+        try:
+            mod = __import__(name)
+            step(name, "PASS", getattr(mod, "__version__", "import ok"))
+            deps[name] = True
+        except Exception as exc:
+            if args.install_deps:
+                rc, out = sh([PY, "-m", "pip", "install", pin])
+                try:
+                    __import__(name)
+                    step(name, "PASS", f"installed {pin}")
+                    deps[name] = True
+                    continue
+                except Exception:
+                    pass
+            step(name, "BLOCKED", f"{exc}; pip install {pin}")
+            deps[name] = False
 
     sys.path.insert(0, str(EXP / "src"))
     try:

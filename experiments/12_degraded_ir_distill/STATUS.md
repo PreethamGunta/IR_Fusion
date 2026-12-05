@@ -46,7 +46,7 @@ exp12 unit tests: **39 passed** on CPU (`test_views` 9, `test_dirkd` 10,
 instruction to stop before submitting). The queue is generated and ready:
 
 ```
-experiments/12_degraded_ir_distill/slurm/queue_n2.yaml   (153 items, 527.6 A100-h)
+experiments/12_degraded_ir_distill/slurm/queue_n2.yaml   (154 items, 527.7 A100-h)
 ```
 
 The queue is portable: every path is repo-relative (or `$PY`/`$DV_ROOT`/
@@ -78,7 +78,7 @@ Chain job id / link: **n/a (not submitted)**.
   into a different absolute path, bootstrap with `--dv-root/--src-runs` pointing
   at the shared tree, then the smoke — proves the GitHub transfer + paths.
 * **Expected wall time** (one GPU, continuous 24 h links, no queueing):
-  total **527.6 A100-h**; node hours = **527.6 × r**. At the expected Ada
+  total **527.7 A100-h**; node hours = **527.7 × r**. At the expected Ada
   `r ≈ 1.2–1.4` that is **~633–739 GPU-hours ≈ 26–31 days**. KD items scale with
   the measured `t_kd / 3.6 min` instead of `r`; both are recorded on day 0.
   If `cp` stays blocked (no node-1 handoff), subtract ~31 A100-h
@@ -188,6 +188,7 @@ Empty. Nothing to hand off until a gate passes.
 | p0b_smoke | setup | blocked | 0.6 | ? | `experiments/12_degraded_ir_distill/logs/smoke_done` |
 | p0c_smoke_c | setup | blocked | 0.7 | ? | `experiments/12_degraded_ir_distill/logs/smoke_c_done` |
 | p0d_kd_timing | cpu | blocked | 0.2 | ? | `experiments/12_degraded_ir_distill/logs/kd_timing_done` |
+| p0e_deps | cpu | blocked | 0.1 | ? | `experiments/12_degraded_ir_distill/logs/deps_done` |
 | p1_pilot_A | eval | pending | 5 | ? | `experiments/12_degraded_ir_distill/results/pilot_A.json` |
 | p4_pilot_E1 | cpu | pending | 0.2 | ? | `experiments/12_degraded_ir_distill/results/pilot_E1_label_streams.json` |
 | p3_views | cpu | blocked | 0.6 | ? | `experiments/12_degraded_ir_distill/logs/views_tests.txt` |
@@ -338,6 +339,6 @@ Empty. Nothing to hand off until a gate passes.
 | eval_e_yolo26s_s2_e100_full | eval | blocked | 0.75 | ? | `experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s2_e100_val_full.json` |
 | p12_infranet | train | blocked | 16 | ? | `experiments/12_degraded_ir_distill/logs/infranet_done` |
 
-Total planned: 527.65 A100-h
+Total planned: 527.75 A100-h
 
 <!-- QUEUE:END -->
