@@ -133,3 +133,12 @@ experiments/*/method3_cyclegan/*.json
 experiments/*/runs_g2/
 experiments/09_graph_fusion/paper/template/
 experiments/09_graph_fusion/paper/cvpr_template.zip
+
+# ---- experiment 12: inter-node provenance (small files only) ----
+# The two nodes exchange context through git.  These exceptions un-ignore the
+# directories; experiments/12_degraded_ir_distill/.gitignore then re-ignores
+# weights, predictions, plots, fixtures and node-local settings.
+!experiments/12_degraded_ir_distill/runs/
+!experiments/12_degraded_ir_distill/logs/
+!experiments/12_degraded_ir_distill/results/
+!experiments/12_degraded_ir_distill/results/**/*.json
