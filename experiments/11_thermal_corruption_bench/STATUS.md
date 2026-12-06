@@ -34,7 +34,9 @@ GPU fields must be re-confirmed **inside** the first allocation
 | Finished before the crash | `e00fix_s0/s1/s2` all 100 epochs + DONE (wall 2.768 / 2.743 / 2.774 h), timing, characterisation, API freeze, all P3 gates |
 | Fix | `controls/dual_ir_dataset.py` now resolves `09/src` itself; `train_control.py` also adds it; a one-time 1-epoch dual-IR smoke PASSED |
 | Relaunch | tmux `nqa` → `salloc` 24 h → each queue item via `srun`; monitor `tmux attach -t nqa` |
-| Current job | **10968** (resumed `P4_dualir_full` at 21:46Z after the quota incident) |
+| Current job | **10968** — one **24 h `salloc`** (`TimeLimit=1-00:00:00`, `gres/gpu=1`, 16 CPU, 64 GB), resumed `P4_dualir_full` at 21:46Z |
+| Current step | `10968.0` (`python`, the paired eval) — an `srun` step **inside** 10968, not a new allocation |
+| Queue-time note | `squeue` `TIME` is **elapsed**, not remaining; 10968 had ~23 h 45 m left at 22:01Z. The elapsed clock reset from 10963 only because 10963 ended in the quota crash |
 | Quota | **212G / 220G** (8G free); caches freed, old logs gzipped, atomic writes + per-cell resume added |
 
 Do not start a second chain while `squeue -u $USER -h -n nqa` is non-empty.
