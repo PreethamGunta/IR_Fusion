@@ -114,6 +114,7 @@ def main() -> int:
         fit4 = {k: np.asarray(v)[np.isin(fit4["family"],
                                          list(h1law.FIT4) + ["clean"])] for k, v in fit4.items()}
     else:
+        paths.require_locked_params()
         ledger.assert_frozen()
         tables = Path(args.tables or law.get("tables", ""))
         if not tables or not tables.exists():

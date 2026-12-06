@@ -14,7 +14,7 @@ import numpy as np
 EXP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(EXP / "src"))
 
-from ebudget import dprime, imageio_dv, paths, table, titration, verdict  # noqa: E402
+from ebudget import dprime, imageio_dv, ledger, paths, table, titration, verdict  # noqa: E402
 import tcorrupt as tc  # noqa: E402
 
 ALPHAS = (1.0, 0.7, 0.5, 0.35, 0.25, 0.18, 0.125, 0.088)
@@ -49,6 +49,7 @@ def main() -> int:
     ap.add_argument("--n-images", type=int, default=300)
     args = ap.parse_args()
     paths.require_locked_params()
+    ledger.assert_frozen()
     dstar = _dstar()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

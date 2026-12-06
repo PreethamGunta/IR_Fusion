@@ -152,6 +152,8 @@ def main() -> int:
                                                  "a", "x0", "slope_calib")}, indent=1))
         return 0
 
+    paths.require_locked_params()
+    ledger.assert_frozen()
     files = sorted(glob.glob(args.rows_glob or ""))
     if not files:
         print(f"BLOCKED: no 2AFC rows match {args.rows_glob}")

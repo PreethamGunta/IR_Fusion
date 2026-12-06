@@ -12,7 +12,7 @@ import numpy as np
 EXP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(EXP / "src"))
 
-from ebudget import baselines, paths, stats, verdict  # noqa: E402
+from ebudget import baselines, ledger, paths, stats, verdict  # noqa: E402
 from ebudget.outcomes import evaluate, hits_table, r0_check  # noqa: E402
 from ebudget.table import concat_tables  # noqa: E402
 
@@ -92,6 +92,8 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--preds-index-dir", default=None)
     args = ap.parse_args()
+    paths.require_locked_params()
+    ledger.assert_frozen()
     models = [m.strip() for m in args.models.split(",") if m.strip()]
     idx_dir = Path(args.preds_index_dir) if args.preds_index_dir else \
         EXP / "results" / "preds_index"
