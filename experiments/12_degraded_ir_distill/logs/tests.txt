@@ -1,52 +1,46 @@
-$ /home2/home/yash_gupta/.conda/envs/gateir/bin/python -m pytest /home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/tests /home2/home/yash_gupta/btp_ir/experiments/10_ir_distillation/tests -q
+## 09_graph_fusion
+$ /home2/home/preetham_g/.conda/envs/gateir/bin/python -m pytest tests -q
+
+..............................................                           [100%]
+=============================== warnings summary ===============================
+../../../.conda/envs/gateir/lib/python3.11/site-packages/anyio/pytest_plugin.py:14
+  /home2/home/preetham_g/.conda/envs/gateir/lib/python3.11/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+46 passed, 1 warning in 24.79s
 
 
-==================================== ERRORS ====================================
-_______ ERROR collecting experiments/09_graph_fusion/tests/test_eval.py ________
-ImportError while importing test module '/home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/tests/test_eval.py'.
-Hint: make sure your test modules/packages have valid Python names.
-Traceback:
-../.conda/envs/gateir/lib/python3.11/importlib/__init__.py:126: in import_module
-    return _bootstrap._gcd_import(name[level:], package, level)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-experiments/09_graph_fusion/tests/test_eval.py:5: in <module>
-    from eval.coco_eval import evaluate
-E   ModuleNotFoundError: No module named 'eval'
-____ ERROR collecting experiments/09_graph_fusion/tests/test_fuse_warmup.py ____
-ImportError while importing test module '/home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/tests/test_fuse_warmup.py'.
-Hint: make sure your test modules/packages have valid Python names.
-Traceback:
-../.conda/envs/gateir/lib/python3.11/importlib/__init__.py:126: in import_module
-    return _bootstrap._gcd_import(name[level:], package, level)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-experiments/09_graph_fusion/tests/test_fuse_warmup.py:19: in <module>
-    from gfyolo.model import GFYOLO
-E   ModuleNotFoundError: No module named 'gfyolo'
-_______ ERROR collecting experiments/09_graph_fusion/tests/test_fused.py _______
-ImportError while importing test module '/home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/tests/test_fused.py'.
-Hint: make sure your test modules/packages have valid Python names.
-Traceback:
-../.conda/envs/gateir/lib/python3.11/importlib/__init__.py:126: in import_module
-    return _bootstrap._gcd_import(name[level:], package, level)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-experiments/09_graph_fusion/tests/test_fused.py:10: in <module>
-    from gfyolo.fused_trainer import adapt_first_conv, adapt_stem
-E   ModuleNotFoundError: No module named 'gfyolo'
-________ ERROR collecting experiments/09_graph_fusion/tests/test_wbf.py ________
-ImportError while importing test module '/home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/tests/test_wbf.py'.
-Hint: make sure your test modules/packages have valid Python names.
-Traceback:
-../.conda/envs/gateir/lib/python3.11/importlib/__init__.py:126: in import_module
-    return _bootstrap._gcd_import(name[level:], package, level)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-experiments/09_graph_fusion/tests/test_wbf.py:6: in <module>
-    from gfyolo.wbf import wbf_merge
-E   ModuleNotFoundError: No module named 'gfyolo'
-=========================== short test summary info ============================
-ERROR experiments/09_graph_fusion/tests/test_eval.py
-ERROR experiments/09_graph_fusion/tests/test_fuse_warmup.py
-ERROR experiments/09_graph_fusion/tests/test_fused.py
-ERROR experiments/09_graph_fusion/tests/test_wbf.py
-!!!!!!!!!!!!!!!!!!! Interrupted: 4 errors during collection !!!!!!!!!!!!!!!!!!!!
-4 errors in 1.28s
+
+## 10_ir_distillation
+$ /home2/home/preetham_g/.conda/envs/gateir/bin/python -m pytest tests -q
+
+............                                                             [100%]
+=============================== warnings summary ===============================
+../../../.conda/envs/gateir/lib/python3.11/site-packages/anyio/pytest_plugin.py:14
+  /home2/home/preetham_g/.conda/envs/gateir/lib/python3.11/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+tests/test_irkd.py::test_student_anchors_match_teacher
+tests/test_irkd.py::test_student_anchors_match_teacher
+  /home2/home/preetham_g/.conda/envs/gateir/lib/python3.11/site-packages/thop/profile.py:12: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(torch.__version__) < LooseVersion("1.0.0"):
+
+tests/test_irkd.py::test_student_anchors_match_teacher
+tests/test_irkd.py::test_student_anchors_match_teacher
+  /home2/home/preetham_g/.conda/envs/gateir/lib/python3.11/site-packages/thop/profile.py:68: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
+    if LooseVersion(torch.__version__) >= LooseVersion("1.1.0"):
+
+tests/test_irkd.py::test_three_channel_checkpoint_validates
+  /home2/home/preetham_g/.conda/envs/gateir/lib/python3.11/site-packages/torch/cuda/__init__.py:1174: UserWarning: Can't initialize NVML
+    raw_cnt = _raw_device_count_nvml()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 6 warnings in 5.64s
 

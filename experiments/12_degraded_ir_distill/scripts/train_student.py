@@ -133,6 +133,9 @@ def main() -> None:
     ap.add_argument("--arm", required=True)
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--epochs", type=int, required=True)
+    ap.add_argument("--close-mosaic", type=int, default=10,
+                    help="close mosaic this many epochs before the end (10 is "
+                         "the pinned recipe; 0 for the E00 prefix identity check)")
     ap.add_argument("--student", default="yolo12s",
                     choices=["yolo12n", "yolo12s", "yolo12m", "yolo26n", "yolo26s"])
     ap.add_argument("--teacher-ckpt", default=None)
@@ -264,7 +267,7 @@ def main() -> None:
         patience=args.epochs, batch=args.batch, imgsz=args.imgsz,
         seed=args.seed, workers=args.workers, deterministic=True,
         project=str(project), name=name, exist_ok=True,
-        val=True, save=True, cache=False, close_mosaic=10,
+        val=True, save=True, cache=False, close_mosaic=args.close_mosaic,
         optimizer="MuSGD", lr0=0.01, lrf=lrf, momentum=0.937,
         weight_decay=5e-4, warmup_epochs=E00_WARMUP,
         warmup_momentum=0.8, warmup_bias_lr=0.1,
@@ -318,7 +321,7 @@ def main() -> None:
         "batch": args.batch, "imgsz": args.imgsz, "workers": args.workers,
         "resumed": resume, "optimizer": "MuSGD", "lr0": 0.01, "lrf": lrf,
         "momentum": 0.937, "weight_decay": 5e-4, "warmup_epochs": E00_WARMUP,
-        "warmup_bias_lr": 0.1, "close_mosaic": 10,
+        "warmup_bias_lr": 0.1, "close_mosaic": args.close_mosaic,
         "augmentations": [], "fraction": args.fraction,
         "lambda_scale": args.lambda_scale, "val_protocol": args.val_protocol,
         "families": list(families) if families else list(tc.SEEN),

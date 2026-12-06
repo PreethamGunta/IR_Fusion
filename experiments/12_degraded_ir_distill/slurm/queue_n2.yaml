@@ -54,6 +54,16 @@ items:
   cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/check_env.py" && touch "experiments/12_degraded_ir_distill/logs/deps_done"'
   rundir: ''
   optional: false
+- id: p0f_legacy_tests
+  prio: 986
+  kind: cpu
+  est_a100_h: 0.1
+  requires:
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/logs/legacy_tests_done
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/day0_timing.py" --tests-only && touch "experiments/12_degraded_ir_distill/logs/legacy_tests_done"'
+  rundir: ''
+  optional: false
 - id: p1_pilot_A
   prio: 980
   kind: eval
@@ -96,9 +106,9 @@ items:
   requires:
   - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
   - experiments/12_degraded_ir_distill/logs/smoke_done
-  done: experiments/12_degraded_ir_distill/runs/gt_ident_yolo12s_s0_e10/DONE
-  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm gt --seed 0 --epochs 10 --name gt_ident_yolo12s_s0_e10
-    --val-protocol clean'
+  done: experiments/12_degraded_ir_distill/runs/gt_ident2_yolo12s_s0_e10/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm gt --seed 0 --epochs 10 --name gt_ident2_yolo12s_s0_e10
+    --val-protocol clean --close-mosaic 0'
   rundir: ''
   optional: false
 - id: train_gt_yolo12s_s0_e100

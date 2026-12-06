@@ -116,6 +116,10 @@ add("p0d_kd_timing", 988, "cpu", 0.2, [SMOKE_C],
 add("p0e_deps", 987, "cpu", 0.1, [SMOKE],
     DEPS,
     f"\"$PY\" \"{REL}/scripts/check_env.py\" && touch \"{REL}/logs/deps_done\"")
+add("p0f_legacy_tests", 986, "cpu", 0.1, [SMOKE],
+    f"{REL}/logs/legacy_tests_done",
+    f"\"$PY\" \"{REL}/scripts/day0_timing.py\" --tests-only && "
+    f"touch \"{REL}/logs/legacy_tests_done\"")
 
 # ---------------------------------------------------------------------------
 # P1 / P4: pilots
@@ -138,9 +142,9 @@ add("p3_views", 940, "cpu", H["smoke"], [SMOKE],
 # P2: G1 clean fair-KD re-test
 # ---------------------------------------------------------------------------
 add("p2_gt_ident", 960, "train", H["screen"] * 0.2, [E00, SMOKE],
-    f"{REL}/runs/gt_ident_yolo12s_s0_e10/DONE",
+    f"{REL}/runs/gt_ident2_yolo12s_s0_e10/DONE",
     f"\"$PY\" \"{TRAIN}\" --arm gt --seed 0 --epochs 10 "
-    f"--name gt_ident_yolo12s_s0_e10 --val-protocol clean")
+    f"--name gt_ident2_yolo12s_s0_e10 --val-protocol clean --close-mosaic 0")
 p2s0 = {
     "gt": (900, [E00]),
     "A2b": (890, [E14]),

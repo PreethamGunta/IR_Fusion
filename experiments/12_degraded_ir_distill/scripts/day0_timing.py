@@ -24,19 +24,22 @@ PY = sys.executable
 
 
 def tests() -> dict:
-    """Run each legacy suite from its own experiment directory.
+    """Run each legacy suite from its own directory with its src on sys.path.
 
-    Some 09 tests use relative ``configs/`` paths; running from the repo root
-    makes one of them fail for cwd reasons only.  Node 1 runs them from their
-    experiment dirs; we do the same and record both results.
+    Some 09 tests import ``gfyolo``/``eval`` from ``EXP09/src`` and use relative
+    ``configs/`` paths; running them from the repo root (or without
+    ``PYTHONPATH``) gives collection errors for cwd/import reasons only.
     """
     out = {}
     chunks = []
     rc_all = 0
     for name in ("09_graph_fusion", "10_ir_distillation"):
         exp = REPO / "experiments" / name
+        env = os.environ.copy()
+        prev = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = f"{exp / 'src'}:{exp}" + (f":{prev}" if prev else "")
         cmd = [PY, "-m", "pytest", "tests", "-q"]
-        p = subprocess.run(cmd, cwd=exp, capture_output=True, text=True)
+        p = subprocess.run(cmd, cwd=exp, env=env, capture_output=True, text=True)
         rc_all = max(rc_all, p.returncode)
         summary = (p.stdout.strip().splitlines() or [""])[-1]
         out[name] = {"returncode": p.returncode, "summary": summary}
@@ -93,9 +96,15 @@ def main() -> None:
     ap.add_argument("--name", default="timing_e00")
     ap.add_argument("--reuse", action="store_true",
                     help="reuse an existing complete results.csv")
+    ap.add_argument("--tests-only", action="store_true",
+                    help="only run the 09/10 suites and write logs/tests.txt")
     args = ap.parse_args()
 
     (EXP / "logs").mkdir(parents=True, exist_ok=True)
+    if args.tests_only:
+        out = tests()
+        print(json.dumps(out, indent=1))
+        return
     out = {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "host": os.uname().nodename, "tests": tests()}
     out["timing"] = timing(Path(args.project) if args.project else EXP / "runs",

@@ -16,6 +16,7 @@ logs/views_throughput.json
 logs/run_ledger*.jsonl
 logs/timing_run.txt
 logs/chain/queue.lock
+logs/chain/successor_of_*
 logs/chain/STOP_*
 logs/local_archive/
 
