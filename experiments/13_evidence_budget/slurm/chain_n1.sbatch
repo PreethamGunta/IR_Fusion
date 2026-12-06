@@ -20,10 +20,30 @@ mkdir -p experiments/13_evidence_budget/logs/slurm "$CHAIN_DIR"
 LINK="${CHAIN_LINK:-0}"; MAX_LINKS="${MAX_LINKS:-80}"
 USE_SRUN="${USE_SRUN:-0}"
 export CHAIN_DIR SLURM_JOB_ID
-JOB_END_EPOCH=${JOB_END_EPOCH:-$(( $(date +%s) + 24*3600 - 120 ))}
-export JOB_END_EPOCH
+if [[ "${MQ_JOB_END_FROM_ALLOC:-}" == "1" ]]; then
+  :  # the in-allocation wrapper derived JOB_END_EPOCH from the salloc EndTime
+else
+  export JOB_END_EPOCH=$(( $(date +%s) + 24*3600 - 120 ))
+fi
+if (( JOB_END_EPOCH <= $(date +%s) + 300 )); then
+  echo "[chain] FATAL: JOB_END_EPOCH=$JOB_END_EPOCH is not >5 min in the future;" \
+       "refusing to start (stale inherited value?)" >&2
+  exit 4
+fi
 echo "=== mq link $LINK job $SLURM_JOB_ID host $(hostname -s) restart ${SLURM_RESTART_COUNT:-0} $(date -Is) ==="
 nvidia-smi -L 2>/dev/null || true
+if ! "$PY" - <<'PY'
+import torch
+assert torch.cuda.is_available(), "torch.cuda.is_available() is False"
+x = torch.randn(64, 64, device="cuda")
+y = x @ x
+torch.cuda.synchronize()
+print(f"CUDA ok: {torch.cuda.get_device_name(0)} sum={float(y.sum()):.3f}")
+PY
+then
+  echo "[chain] CUDA is unusable; refusing to start and exiting 4" >&2
+  exit 4
+fi
 
 if [[ "$(hostname -s)" != "$PIN_NODE" ]]; then
   echo "wrong node (expected $PIN_NODE): refusing to resume runs here"; exit 5; fi
@@ -32,6 +52,9 @@ resubmit() {
   local m="$CHAIN_DIR/successor_mq_of_${SLURM_JOB_ID}"
   [[ -f "$m" || -f "$CHAIN_DIR/ALL_DONE_MQ" || -f "$CHAIN_DIR/PAUSE" ]] && return 0
   (( LINK + 1 >= MAX_LINKS )) && { echo "MAX_LINKS reached"; return 0; }
+  # Never let a successor inherit this link's (soon stale) time budget, and let
+  # it re-derive its own srun/alloc flags (the 12 successor-storm bug).
+  unset JOB_END_EPOCH MQ_JOB_END_FROM_ALLOC MQ_UNDER_SRUN
   local jid; jid=$(sbatch --parsable --nodelist="$PIN_NODE" \
       --dependency=afterany:"$SLURM_JOB_ID" \
       --export=ALL,CHAIN_LINK=$((LINK+1)) "$CHAIN_SBATCH") || return 1
@@ -44,7 +67,10 @@ trap 'resubmit' TERM
 exec 9>"$CHAIN_DIR/queue.lock"
 flock -n 9 || { echo "another queue runner holds the lock; exiting"; exit 0; }
 
-if [[ "$USE_SRUN" == "1" ]]; then
+if [[ "${MQ_UNDER_SRUN:-}" == "1" ]]; then
+  "$PY" experiments/13_evidence_budget/scripts/multi_queue.py \
+    --format n1 "${MQ_ARGS[@]}" --node-env "$NODE_ENV" --chain-dir "$CHAIN_DIR" &
+elif [[ "$USE_SRUN" == "1" ]]; then
   srun --jobid="$SLURM_JOB_ID" --ntasks=1 --cpus-per-task=16 --gres=gpu:1 \
     --export=ALL "$PY" experiments/13_evidence_budget/scripts/multi_queue.py \
     --format n1 "${MQ_ARGS[@]}" --node-env "$NODE_ENV" --chain-dir "$CHAIN_DIR" &

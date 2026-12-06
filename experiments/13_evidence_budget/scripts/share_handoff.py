@@ -92,6 +92,7 @@ def main() -> int:
         if sha256(dw) != sha:
             print(f"BLOCKED: {dw} exists with a different sha (never overwrite)")
             return 4
+        print(f"already present, identical: {dw}")
     else:
         dest.mkdir(parents=True, exist_ok=True)
         (dest / "weights").mkdir(parents=True, exist_ok=True)
