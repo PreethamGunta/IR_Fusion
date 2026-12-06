@@ -50,6 +50,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=None)
     ap.add_argument("--preds", default=None)
+    ap.add_argument("--eval-json", default=None)
+    ap.add_argument("--file", default=None)
     ap.add_argument("--dest-name", required=True)
     ap.add_argument("--node", choices=["node1", "node2"], default="node1")
     ap.add_argument("--share", default=None)
@@ -57,6 +59,24 @@ def main() -> int:
     share = _share(args.share)
     if share is None:
         return 4
+
+    if args.file:
+        src = Path(args.file)
+        if not src.exists():
+            print(f"BLOCKED: file missing {src}")
+            return 4
+        dest = share / args.node / args.dest_name
+        dest.mkdir(parents=True, exist_ok=True)
+        _chmod(dest, True)
+        shutil.copy2(src, dest / src.name)
+        _chmod(dest / src.name)
+        side = Path(str(src) + ".sha256")
+        if side.exists():
+            shutil.copy2(side, dest / side.name)
+            _chmod(dest / side.name)
+        _log(share, args.node, f"file {args.dest_name}/{src.name} copied")
+        print(f"copied file -> {dest}")
+        return 0
 
     if args.preds:
         src = Path(args.preds)
@@ -70,6 +90,9 @@ def main() -> int:
         for p in sorted(src.glob("*.json")):
             shutil.copy2(p, dest / p.name)
             _chmod(dest / p.name)
+        if args.eval_json and Path(args.eval_json).exists():
+            shutil.copy2(args.eval_json, dest / "eval.json")
+            _chmod(dest / "eval.json")
         (dest / "COPIED").write_text(time.strftime("%Y-%m-%dT%H:%M:%SZ",
                                                    time.gmtime()) + "\n")
         _chmod(dest / "COPIED")
@@ -78,7 +101,8 @@ def main() -> int:
         return 0
 
     if not args.src:
-        print("usage: share_handoff.py --src RUN_DIR | --preds DIR", file=sys.stderr)
+        print("usage: share_handoff.py --src RUN_DIR | --preds DIR | --file PATH",
+              file=sys.stderr)
         return 2
     src = Path(args.src)
     weights = src / "weights" / "best.pt"
