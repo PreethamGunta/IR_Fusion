@@ -1,0 +1,3 @@
+# Node-2 multi-queue list for experiment 14.
+# Paths are repo-relative; mq_args.sh n2 resolves them against the repo root.
+experiments/14_evidence_gated_labels/slurm/queue_n2.yaml
