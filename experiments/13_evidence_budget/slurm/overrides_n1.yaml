@@ -1,0 +1,10 @@
+# overrides_n1.yaml — promotes G0 ahead of P5-P7 and neutralises stubs (DECISIONS §6)
+prio:
+  P4_e00_val_full: 3.5
+  P4_g0_gate: 3.5
+  P4_e00fix_s0_val_full: 3.6
+  P4_e00fix_s1_val_full: 3.6
+  P4_e00fix_s2_val_full: 3.6
+disable: [P15_trt_fp16]          # replaced by 15's TRT items that use $TRT_PY (C3)
+optional: [P8_uniri_student, P11_loso, P14_locked_test, A2_placebo, A4_baselines, A6_headroom,
+           P12_augset, P13_baselines, P16_sim2real, P17_flir3, P18_model_zoo, P10_dvc]

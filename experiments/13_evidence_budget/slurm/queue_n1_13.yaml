@@ -1,0 +1,384 @@
+# Node-1 queue for experiment 13.  {exp} = experiments/13_evidence_budget,
+# {repo} = repo root.  prio: lower runs first.  Every item is explicit.
+items:
+  - id: x00_preflight13
+    prio: 0.5
+    kind: cpu
+    est_a100_h: 0.05
+    requires: []
+    done: "{exp}/results/preflight13.json"
+    cmd: ["$PY", "{exp}/scripts/preflight13.py", "--out", "{exp}/results/preflight13.json"]
+
+  - id: x00_tests13
+    prio: 0.5
+    kind: cpu
+    est_a100_h: 0.05
+    requires: ["{exp}/results/preflight13.json"]
+    done: "{exp}/logs/tests13_done"
+    cmd: ["bash", "-lc", "cd {repo} && $PY -m pytest {exp}/tests -q > {exp}/logs/tests13.log 2>&1 || exit 4; touch {exp}/logs/tests13_done"]
+
+  - id: x00_share_dualir
+    prio: 3.1
+    kind: cpu
+    est_a100_h: 0.02
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/dualir_e14_s0/DONE"]
+    done: "$SHARE/node1/dual_ir_e14/READY"
+    cmd: ["$PY", "{exp}/scripts/share_handoff.py", "--src", "{repo}/experiments/11_thermal_corruption_bench/runs/dualir_e14_s0", "--dest-name", "dual_ir_e14"]
+
+  - id: x00_share_e14
+    prio: 0.6
+    kind: cpu
+    est_a100_h: 0.02
+    requires: ["{repo}/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt"]
+    done: "$SHARE/node1/e14_v2_100ep/READY"
+    cmd: ["$PY", "{exp}/scripts/share_handoff.py", "--src", "{repo}/experiments/09_graph_fusion/runs/e14_v2_100ep", "--dest-name", "e14_v2_100ep"]
+
+  - id: x02_tables_prelock
+    prio: 9.5
+    kind: cpu
+    est_a100_h: 1.5
+    requires: ["{exp}/logs/tests13_done"]
+    done: "{exp}/results/X02_prelock/DONE"
+    cmd: ["$PY", "{exp}/scripts/build_tables.py", "--split", "val", "--conditions", "full", "--estimators", "obs,fast", "--workers", "14", "--out-dir", "{exp}/results/X02_prelock"]
+
+  - id: x02_tables
+    prio: 3.2
+    kind: cpu
+    est_a100_h: 1.5
+    requires: ["{exp}/logs/tests13_done", "{repo}/experiments/11_thermal_corruption_bench/params/LOCKED_v1.json"]
+    done: "{exp}/results/X02/DONE"
+    cmd: ["$PY", "{exp}/scripts/build_tables.py", "--split", "val", "--conditions", "full", "--estimators", "obs,fast", "--workers", "14", "--require-lock", "--out-dir", "{exp}/results/X02"]
+
+  - id: x02_ref_subset
+    prio: 9.6
+    kind: cpu
+    est_a100_h: 2.0
+    requires: ["{exp}/results/X02/DONE"]
+    done: "{exp}/results/X02_ref/DONE"
+    cmd: ["$PY", "{exp}/scripts/build_tables.py", "--split", "val", "--conditions", "sev135", "--estimators", "ref", "--ref-limit", "300", "--workers", "14", "--require-lock", "--out-dir", "{exp}/results/X02_ref"]
+
+  # ---- ensure_preds: one item per model ----
+  - id: x05_preds_e00fix_s0
+    prio: 3.6
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s0/DONE", "{repo}/experiments/11_thermal_corruption_bench/params/LOCKED_v1.json"]
+    done: "{exp}/results/preds_index/e00fix_s0_val_full.json"
+    cmd: ["$PY", "{exp}/scripts/ensure_preds.py", "--run", "e00fix_s0", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s0/weights/best.pt", "--protocol", "full", "--split", "val", "--candidate-eval", "{repo}/experiments/11_thermal_corruption_bench/results/eval/e00fix_s0_val_full.json", "--candidate-preds", "{repo}/experiments/11_thermal_corruption_bench/results/preds/e00fix_s0/val", "--out-index", "{exp}/results/preds_index/e00fix_s0_val_full.json"]
+
+  - id: x05_preds_e00fix_s1
+    prio: 3.6
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s1/DONE", "{repo}/experiments/11_thermal_corruption_bench/params/LOCKED_v1.json"]
+    done: "{exp}/results/preds_index/e00fix_s1_val_full.json"
+    cmd: ["$PY", "{exp}/scripts/ensure_preds.py", "--run", "e00fix_s1", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s1/weights/best.pt", "--protocol", "full", "--split", "val", "--candidate-eval", "{repo}/experiments/11_thermal_corruption_bench/results/eval/e00fix_s1_val_full.json", "--candidate-preds", "{repo}/experiments/11_thermal_corruption_bench/results/preds/e00fix_s1/val", "--out-index", "{exp}/results/preds_index/e00fix_s1_val_full.json"]
+
+  - id: x05_preds_e00fix_s2
+    prio: 3.6
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s2/DONE", "{repo}/experiments/11_thermal_corruption_bench/params/LOCKED_v1.json"]
+    done: "{exp}/results/preds_index/e00fix_s2_val_full.json"
+    cmd: ["$PY", "{exp}/scripts/ensure_preds.py", "--run", "e00fix_s2", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s2/weights/best.pt", "--protocol", "full", "--split", "val", "--candidate-eval", "{repo}/experiments/11_thermal_corruption_bench/results/eval/e00fix_s2_val_full.json", "--candidate-preds", "{repo}/experiments/11_thermal_corruption_bench/results/preds/e00fix_s2/val", "--out-index", "{exp}/results/preds_index/e00fix_s2_val_full.json"]
+
+  - id: x05_preds_e00_ir
+    prio: 3.6
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt", "{repo}/experiments/11_thermal_corruption_bench/params/LOCKED_v1.json"]
+    done: "{exp}/results/preds_index/e00_ir_val_full.json"
+    cmd: ["$PY", "{exp}/scripts/ensure_preds.py", "--run", "e00_ir", "--weights", "{repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt", "--protocol", "full", "--split", "val", "--candidate-eval", "{repo}/experiments/11_thermal_corruption_bench/results/eval/e00_ir_val_full.json", "--candidate-preds", "{repo}/experiments/11_thermal_corruption_bench/results/preds/e00_ir/val", "--out-index", "{exp}/results/preds_index/e00_ir_val_full.json"]
+
+  - id: x05_preds_yolo12m_ir_s0
+    prio: 6.5
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/yolo12m_ir_s0/DONE", "{repo}/experiments/11_thermal_corruption_bench/params/LOCKED_v1.json"]
+    done: "{exp}/results/preds_index/yolo12m_ir_s0_val_full.json"
+    cmd: ["$PY", "{exp}/scripts/ensure_preds.py", "--run", "yolo12m_ir_s0", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/yolo12m_ir_s0/weights/best.pt", "--protocol", "full", "--split", "val", "--candidate-eval", "{repo}/experiments/11_thermal_corruption_bench/results/eval/yolo12m_ir_s0_val_full.json", "--candidate-preds", "{repo}/experiments/11_thermal_corruption_bench/results/preds/yolo12m_ir_s0/val", "--out-index", "{exp}/results/preds_index/yolo12m_ir_s0_val_full.json"]
+
+  - id: x05_preds_yolo26s_ir_s0
+    prio: 6.5
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s0/DONE", "{repo}/experiments/11_thermal_corruption_bench/params/LOCKED_v1.json"]
+    done: "{exp}/results/preds_index/yolo26s_ir_s0_val_full.json"
+    cmd: ["$PY", "{exp}/scripts/ensure_preds.py", "--run", "yolo26s_ir_s0", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s0/weights/best.pt", "--protocol", "full", "--split", "val", "--candidate-eval", "{repo}/experiments/11_thermal_corruption_bench/results/eval/yolo26s_ir_s0_val_full.json", "--candidate-preds", "{repo}/experiments/11_thermal_corruption_bench/results/preds/yolo26s_ir_s0/val", "--out-index", "{exp}/results/preds_index/yolo26s_ir_s0_val_full.json"]
+
+  - id: x05_preds_yolo26s_ir_s1
+    prio: 6.5
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s1/DONE", "{repo}/experiments/11_thermal_corruption_bench/params/LOCKED_v1.json"]
+    done: "{exp}/results/preds_index/yolo26s_ir_s1_val_full.json"
+    cmd: ["$PY", "{exp}/scripts/ensure_preds.py", "--run", "yolo26s_ir_s1", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s1/weights/best.pt", "--protocol", "full", "--split", "val", "--candidate-eval", "{repo}/experiments/11_thermal_corruption_bench/results/eval/yolo26s_ir_s1_val_full.json", "--candidate-preds", "{repo}/experiments/11_thermal_corruption_bench/results/preds/yolo26s_ir_s1/val", "--out-index", "{exp}/results/preds_index/yolo26s_ir_s1_val_full.json"]
+
+  - id: x05_preds_yolo26s_ir_s2
+    prio: 6.5
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s2/DONE", "{repo}/experiments/11_thermal_corruption_bench/params/LOCKED_v1.json"]
+    done: "{exp}/results/preds_index/yolo26s_ir_s2_val_full.json"
+    cmd: ["$PY", "{exp}/scripts/ensure_preds.py", "--run", "yolo26s_ir_s2", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s2/weights/best.pt", "--protocol", "full", "--split", "val", "--candidate-eval", "{repo}/experiments/11_thermal_corruption_bench/results/eval/yolo26s_ir_s2_val_full.json", "--candidate-preds", "{repo}/experiments/11_thermal_corruption_bench/results/preds/yolo26s_ir_s2/val", "--out-index", "{exp}/results/preds_index/yolo26s_ir_s2_val_full.json"]
+
+  # ---- 2AFC ----
+  - id: x2afc_e00fix_s0
+    prio: 3.7
+    kind: eval
+    est_a100_h: 0.6
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s0/DONE", "{repo}/experiments/11_thermal_corruption_bench/params/LOCKED_v1.json", "{exp}/logs/tests13_done"]
+    done: "{exp}/results/2AFC/e00fix_s0/DONE"
+    cmd: ["$PY", "{exp}/scripts/twoafc_probe.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s0/weights/best.pt", "--run", "e00fix_s0", "--conditions", "clean,SEEN:1-5", "--n-images", "600", "--require-lock", "--out-dir", "{exp}/results/2AFC/e00fix_s0"]
+
+  - id: x2afc_e00fix_s1
+    prio: 3.7
+    kind: eval
+    est_a100_h: 0.6
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s1/DONE", "{repo}/experiments/11_thermal_corruption_bench/params/LOCKED_v1.json", "{exp}/logs/tests13_done"]
+    done: "{exp}/results/2AFC/e00fix_s1/DONE"
+    cmd: ["$PY", "{exp}/scripts/twoafc_probe.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s1/weights/best.pt", "--run", "e00fix_s1", "--conditions", "clean,SEEN:1-5", "--n-images", "600", "--require-lock", "--out-dir", "{exp}/results/2AFC/e00fix_s1"]
+
+  - id: x2afc_e00fix_s2
+    prio: 3.7
+    kind: eval
+    est_a100_h: 0.6
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s2/DONE", "{repo}/experiments/11_thermal_corruption_bench/params/LOCKED_v1.json", "{exp}/logs/tests13_done"]
+    done: "{exp}/results/2AFC/e00fix_s2/DONE"
+    cmd: ["$PY", "{exp}/scripts/twoafc_probe.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s2/weights/best.pt", "--run", "e00fix_s2", "--conditions", "clean,SEEN:1-5", "--n-images", "600", "--require-lock", "--out-dir", "{exp}/results/2AFC/e00fix_s2"]
+
+  - id: x2afc_dstar
+    prio: 3.75
+    kind: cpu
+    est_a100_h: 0.05
+    requires: ["{exp}/results/2AFC/e00fix_s0/DONE", "{exp}/results/2AFC/e00fix_s1/DONE", "{exp}/results/2AFC/e00fix_s2/DONE"]
+    done: "{exp}/prereg/d_star.json"
+    cmd: ["$PY", "{exp}/scripts/fit_dstar.py", "--rows-glob", "{exp}/results/2AFC/e00fix_s*/*.csv.gz", "--out", "{exp}/prereg/d_star.json"]
+
+  # ---- X05 / H1 primary ----
+  - id: x05_anchor
+    prio: 3.8
+    kind: cpu
+    est_a100_h: 0.1
+    requires: ["{exp}/results/X02/DONE", "{exp}/results/preds_index/e00fix_s0_val_full.json", "{exp}/results/preds_index/e00fix_s1_val_full.json", "{exp}/results/preds_index/e00fix_s2_val_full.json"]
+    done: "{exp}/results/X05/verdict.json"
+    cmd: ["$PY", "{exp}/scripts/x05_anchor.py", "--models", "e00fix_s0,e00fix_s1,e00fix_s2", "--tables", "{exp}/results/X02", "--out", "{exp}/results/X05"]
+
+  - id: h1_fit_primary
+    prio: 3.9
+    kind: cpu
+    est_a100_h: 0.3
+    requires: ["{exp}/results/X02/DONE", "{exp}/results/preds_index/e00fix_s0_val_full.json", "{exp}/results/preds_index/e00fix_s1_val_full.json", "{exp}/results/preds_index/e00fix_s2_val_full.json"]
+    done: "{exp}/results/H1/primary/law_params.json.sha256"
+    cmd: ["$PY", "{exp}/scripts/h1_fit.py", "--fit-only", "--set", "primary", "--tables", "{exp}/results/X02", "--out", "{exp}/results/H1/primary/law_params.json"]
+
+  - id: h1_heldout_primary
+    prio: 3.95
+    kind: cpu
+    est_a100_h: 0.5
+    requires: ["{exp}/results/H1/primary/law_params.json.sha256"]
+    done: "{exp}/results/H1_synth_primary/verdict.json"
+    cmd: ["$PY", "{exp}/scripts/h1_heldout.py", "--set", "primary", "--law", "{exp}/results/H1/primary/law_params.json"]
+
+  - id: h1_fit_secondary
+    prio: 6.8
+    kind: cpu
+    est_a100_h: 0.3
+    requires: ["{exp}/results/X02/DONE", "{exp}/results/preds_index/yolo12m_ir_s0_val_full.json", "{exp}/results/preds_index/yolo26s_ir_s0_val_full.json"]
+    done: "{exp}/results/H1/secondary/law_params.json.sha256"
+    cmd: ["$PY", "{exp}/scripts/h1_fit.py", "--fit-only", "--set", "secondary", "--tables", "{exp}/results/X02", "--out", "{exp}/results/H1/secondary/law_params.json"]
+
+  - id: h1_heldout_secondary
+    prio: 6.85
+    kind: cpu
+    est_a100_h: 0.5
+    requires: ["{exp}/results/H1/secondary/law_params.json.sha256"]
+    done: "{exp}/results/H1_synth_secondary/verdict.json"
+    cmd: ["$PY", "{exp}/scripts/h1_heldout.py", "--set", "secondary", "--law", "{exp}/results/H1/secondary/law_params.json"]
+
+  # ---- X06: W grid for five models ----
+  - id: x06_W_e00fix_s0
+    prio: 5.5
+    kind: eval
+    est_a100_h: 0.15
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s0/DONE", "{exp}/logs/tests13_done"]
+    done: "{exp}/results/X06/e00fix_s0/W/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s0/weights/best.pt", "--run", "e00fix_s0", "--family", "W", "--sigmas", "0,2,4,8,12,16,24,32", "--draws", "1", "--out-dir", "{exp}/results/X06/e00fix_s0/W"]
+
+  - id: x06_W_e00fix_s1
+    prio: 5.55
+    kind: eval
+    est_a100_h: 0.15
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s1/DONE", "{exp}/logs/tests13_done"]
+    done: "{exp}/results/X06/e00fix_s1/W/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s1/weights/best.pt", "--run", "e00fix_s1", "--family", "W", "--sigmas", "0,2,4,8,12,16,24,32", "--draws", "1", "--out-dir", "{exp}/results/X06/e00fix_s1/W"]
+
+  - id: x06_W_e00fix_s2
+    prio: 5.55
+    kind: eval
+    est_a100_h: 0.15
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s2/DONE", "{exp}/logs/tests13_done"]
+    done: "{exp}/results/X06/e00fix_s2/W/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s2/weights/best.pt", "--run", "e00fix_s2", "--family", "W", "--sigmas", "0,2,4,8,12,16,24,32", "--draws", "1", "--out-dir", "{exp}/results/X06/e00fix_s2/W"]
+
+  - id: x06_W_yolo12m_ir_s0
+    prio: 5.55
+    kind: eval
+    est_a100_h: 0.15
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/yolo12m_ir_s0/DONE", "{exp}/logs/tests13_done"]
+    done: "{exp}/results/X06/yolo12m_ir_s0/W/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/yolo12m_ir_s0/weights/best.pt", "--run", "yolo12m_ir_s0", "--family", "W", "--sigmas", "0,2,4,8,12,16,24,32", "--draws", "1", "--out-dir", "{exp}/results/X06/yolo12m_ir_s0/W"]
+
+  - id: x06_W_yolo26s_ir_s0
+    prio: 5.55
+    kind: eval
+    est_a100_h: 0.15
+    requires: ["{repo}/experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s0/DONE", "{exp}/logs/tests13_done"]
+    done: "{exp}/results/X06/yolo26s_ir_s0/W/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s0/weights/best.pt", "--run", "yolo26s_ir_s0", "--family", "W", "--sigmas", "0,2,4,8,12,16,24,32", "--draws", "1", "--out-dir", "{exp}/results/X06/yolo26s_ir_s0/W"]
+
+  - id: x06_select_sigma
+    prio: 5.6
+    kind: cpu
+    est_a100_h: 0.05
+    requires: ["{exp}/results/X06/e00fix_s0/W/DONE"]
+    done: "{exp}/prereg/X06_sigma.json.sha256"
+    cmd: ["$PY", "{exp}/scripts/x06_select_sigma.py", "--run", "e00fix_s0", "--out", "{exp}/prereg/X06_sigma.json"]
+
+  # ---- X06 structured families: 3 families x 5 models ----
+  - id: x06_CS_e00fix_s0
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/e00fix_s0/W/DONE"]
+    done: "{exp}/results/X06/e00fix_s0/CS/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s0/weights/best.pt", "--run", "e00fix_s0", "--family", "CS", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/e00fix_s0/CS"]
+
+  - id: x06_RS_e00fix_s0
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/e00fix_s0/W/DONE"]
+    done: "{exp}/results/X06/e00fix_s0/RS/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s0/weights/best.pt", "--run", "e00fix_s0", "--family", "RS", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/e00fix_s0/RS"]
+
+  - id: x06_PF_e00fix_s0
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/e00fix_s0/W/DONE"]
+    done: "{exp}/results/X06/e00fix_s0/PF/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s0/weights/best.pt", "--run", "e00fix_s0", "--family", "PF", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/e00fix_s0/PF"]
+
+  - id: x06_CS_e00fix_s1
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/e00fix_s1/W/DONE"]
+    done: "{exp}/results/X06/e00fix_s1/CS/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s1/weights/best.pt", "--run", "e00fix_s1", "--family", "CS", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/e00fix_s1/CS"]
+
+  - id: x06_RS_e00fix_s1
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/e00fix_s1/W/DONE"]
+    done: "{exp}/results/X06/e00fix_s1/RS/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s1/weights/best.pt", "--run", "e00fix_s1", "--family", "RS", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/e00fix_s1/RS"]
+
+  - id: x06_PF_e00fix_s1
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/e00fix_s1/W/DONE"]
+    done: "{exp}/results/X06/e00fix_s1/PF/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s1/weights/best.pt", "--run", "e00fix_s1", "--family", "PF", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/e00fix_s1/PF"]
+
+  - id: x06_CS_e00fix_s2
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/e00fix_s2/W/DONE"]
+    done: "{exp}/results/X06/e00fix_s2/CS/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s2/weights/best.pt", "--run", "e00fix_s2", "--family", "CS", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/e00fix_s2/CS"]
+
+  - id: x06_RS_e00fix_s2
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/e00fix_s2/W/DONE"]
+    done: "{exp}/results/X06/e00fix_s2/RS/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s2/weights/best.pt", "--run", "e00fix_s2", "--family", "RS", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/e00fix_s2/RS"]
+
+  - id: x06_PF_e00fix_s2
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/e00fix_s2/W/DONE"]
+    done: "{exp}/results/X06/e00fix_s2/PF/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s2/weights/best.pt", "--run", "e00fix_s2", "--family", "PF", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/e00fix_s2/PF"]
+
+  - id: x06_CS_yolo12m_ir_s0
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/yolo12m_ir_s0/W/DONE"]
+    done: "{exp}/results/X06/yolo12m_ir_s0/CS/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/yolo12m_ir_s0/weights/best.pt", "--run", "yolo12m_ir_s0", "--family", "CS", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/yolo12m_ir_s0/CS"]
+
+  - id: x06_RS_yolo12m_ir_s0
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/yolo12m_ir_s0/W/DONE"]
+    done: "{exp}/results/X06/yolo12m_ir_s0/RS/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/yolo12m_ir_s0/weights/best.pt", "--run", "yolo12m_ir_s0", "--family", "RS", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/yolo12m_ir_s0/RS"]
+
+  - id: x06_PF_yolo12m_ir_s0
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/yolo12m_ir_s0/W/DONE"]
+    done: "{exp}/results/X06/yolo12m_ir_s0/PF/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/yolo12m_ir_s0/weights/best.pt", "--run", "yolo12m_ir_s0", "--family", "PF", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/yolo12m_ir_s0/PF"]
+
+  - id: x06_CS_yolo26s_ir_s0
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/yolo26s_ir_s0/W/DONE"]
+    done: "{exp}/results/X06/yolo26s_ir_s0/CS/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s0/weights/best.pt", "--run", "yolo26s_ir_s0", "--family", "CS", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/yolo26s_ir_s0/CS"]
+
+  - id: x06_RS_yolo26s_ir_s0
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/yolo26s_ir_s0/W/DONE"]
+    done: "{exp}/results/X06/yolo26s_ir_s0/RS/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s0/weights/best.pt", "--run", "yolo26s_ir_s0", "--family", "RS", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/yolo26s_ir_s0/RS"]
+
+  - id: x06_PF_yolo26s_ir_s0
+    prio: 5.7
+    kind: eval
+    est_a100_h: 0.3
+    requires: ["{exp}/prereg/X06_sigma.json.sha256", "{exp}/results/X06/yolo26s_ir_s0/W/DONE"]
+    done: "{exp}/results/X06/yolo26s_ir_s0/PF/DONE"
+    cmd: ["$PY", "{exp}/scripts/x06_eval.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s0/weights/best.pt", "--run", "yolo26s_ir_s0", "--family", "PF", "--sigmas-from", "{exp}/prereg/X06_sigma.json", "--draws", "3", "--out-dir", "{exp}/results/X06/yolo26s_ir_s0/PF"]
+
+  - id: x06_report
+    prio: 5.8
+    kind: cpu
+    est_a100_h: 0.05
+    requires: ["{exp}/results/X06/e00fix_s0/CS/DONE", "{exp}/results/X06/e00fix_s0/RS/DONE", "{exp}/results/X06/e00fix_s0/PF/DONE"]
+    done: "{exp}/results/X06/verdict.json"
+    cmd: ["$PY", "{exp}/scripts/x06_report.py", "--models", "e00fix_s0,e00fix_s1,e00fix_s2,yolo12m_ir_s0,yolo26s_ir_s0", "--out", "{exp}/results/X06"]
+
+  - id: x18t_titration
+    prio: 7.5
+    kind: eval
+    est_a100_h: 2.4
+    disabled: true               # enabled only if H1_synth_primary is FAIL (see node prompt)
+    requires: ["{exp}/results/H1_synth_primary/verdict.json"]
+    done: "{exp}/results/X18T/verdict.json"
+    cmd: ["$PY", "{exp}/scripts/x18t_titration.py", "--weights", "{repo}/experiments/11_thermal_corruption_bench/runs/e00fix_s0/weights/best.pt", "--out", "{exp}/results/X18T"]
