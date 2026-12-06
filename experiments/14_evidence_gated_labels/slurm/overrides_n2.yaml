@@ -1,4 +1,3 @@
-# overrides_n2.yaml — experiment 14 (node 2).  Keep experiment-12 items out of
-# this chain; H3 training items are disabled until train_h3.py lands (C2 step 2).
-disable: []
-optional: []
+# overrides_n2.yaml — experiment 14 (node 2). p12_infranet is already optional
+# in 12's YAML; listed here too so the runner honours it.
+optional: [p12_infranet]

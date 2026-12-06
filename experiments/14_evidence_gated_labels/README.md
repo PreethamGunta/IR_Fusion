@@ -1,38 +1,39 @@
-# Experiment 14 — evidence-gated labels (C2, H3)
+# Experiment 14 — evidence-gated labels (H3)
 
-Use a per-object **evidence** estimate (``d'_fast`` from experiment 13) to gate
-the training labels of a degraded-IR student: drop or down-weight boxes the
-detector cannot plausibly learn on the corrupted tile. H3 asks whether this beats
-training on all labels (``plain``), a severity down-weight (``soft``), and a
-count-matched random drop (``random``).
+Use a per-object **evidence** estimate (`d'_fast` from experiment 13) to gate the
+training labels of a degraded-IR student: drop or down-weight boxes the detector
+cannot plausibly learn on the corrupted tile. H3 asks whether `gated` beats
+`plain` (keep all), `soft` (severity down-weight) and `random` (count-matched
+drop), measured as mean per-cell AP ratio (mPC) over 21 held-out cells.
 
-The pre-registered rules (mirrored verbatim from
-``experiments/13_evidence_budget/prereg/FORECAST_LEDGER_v1.yaml``) are in
-[`H3_PREREG.md`](H3_PREREG.md). Read that before running anything.
+The pre-registration is [`prereg/H3_PREREG.md`](prereg/H3_PREREG.md) (committed
+before the queue). Read it before running.
 
 ## Layout
 
 ```
-src/egate/gate.py      4 arms (plain/soft/random/gated); pure, no pixels
-src/egate/gated.py     apply the gate to an Ultralytics batch dict
-src/egate/h3metric.py  mPC, paired bootstrap, Holm, gated-vs-{plain,soft,random}
-src/egate/dstar.py     d* from the E00-fixed 2AFC curve (fallback 2.5)
-scripts/dstar_fit.py   CSV -> prereg/d_star_fast.json (+ .sha256)
-scripts/h3_gate.py     mPC contrasts -> results/H3/verdict.json (--synthetic N)
-scripts/train_h3.py    gated training (reuses experiment 12's DegradedKDTrainer)
-scripts/make_queue_n2.py   generates slurm/queue_n2.yaml (4 arms x 5 seeds)
-slurm/chain_n2.sbatch  node-2 chain: multi_queue.py --format n2
-scripts/run_chain_in_alloc_n2.sh / queued_alloc_n2.sh   FIFO-safe launchers
-tests/                 CPU tests (gate, metric, d*, gated batch)
+src/elabels/__init__.py  EXP/REPO/EXP12/EXP13 paths; NC=5; SIZE_BINS
+src/elabels/upstream.py  dirkd pin (check_pins)
+src/elabels/gate.py      levels/encode/decode (pure NumPy)
+src/elabels/dataset.py   GatedYOLODataset / GatedTriView / attach_gating
+src/elabels/loss.py      WeightedDetectionLoss (level-weighted cls/box)
+src/elabels/trainer.py   GatedTrainer (DegradedKDTrainer + gate)
+scripts/pin_upstream.py  --write / --check
+scripts/train_h3.py      H3 launcher (plain/soft/random/gated, 5 seeds)
+scripts/h3_gate.py       mPC contrasts -> results/H3/verdict.json
+scripts/make_queue_14.py -> slurm/queue_n2_14.yaml
+slurm/chain_n2.sbatch    node-2 chain (multi_queue.py --format n2)
+scripts/run_chain_in_alloc_n2.sh / queued_alloc_n2.sh
+tests/                   CPU tests (gate, loss, dataset, trainer smoke, upstream)
 ```
 
 ## Running (node 2)
 
 ```bash
-# 1. d* from the 2AFC curve (CPU)
-python scripts/dstar_fit.py --2afc PREREG_2AFC.csv --out prereg/d_star_fast.json
+python scripts/pin_upstream.py --check
+python scripts/make_queue_14.py          # regenerate queue_n2_14.yaml
 
-# 2. pre-queue two 24 h allocations (tmux), as for node 1:
+# pre-queue two 24 h allocations (tmux):
 for w in nqb_q1 nqb_q2; do
   tmux new -d -s "$w" "cd $(git rev-parse --show-toplevel) && salloc \
     --partition=gpu --gres=gpu:1 --cpus-per-task=16 --mem=64G --time=24:00:00 \
@@ -42,19 +43,13 @@ for w in nqb_q1 nqb_q2; do
 done
 ```
 
-`multi_queue.py --format n2` runs the 20 `h3_train_*` items (disabled until
-`train_h3.py` lands) then `x14_h3_gate`. Node 2's chain reuses experiment 12's
-`logs/node.env` and chain dir, so `queue.lock` keeps exactly one runner.
+Node 2 only `git pull`s and launches; it never edits code. d* reaches node 2
+through `$SHARE/node1/d_star/d_star.json`.
 
 ## CPU smoke
 
 ```bash
-python scripts/dstar_fit.py --2afc x --out /tmp/ds.json --synthetic 1
-python scripts/h3_gate.py --out /tmp/h3.json --synthetic 1
 python -m pytest experiments/14_evidence_gated_labels/tests -q
+python scripts/h3_gate.py --synthetic --out /tmp/h3_synth
+python scripts/pin_upstream.py --check
 ```
-
-## Status
-
-See [`C2_PROGRESS.md`](C2_PROGRESS.md) for what is implemented and what still
-needs the C2 spec (the experiment-13 X-items X07/X09/X10/X15/X17).

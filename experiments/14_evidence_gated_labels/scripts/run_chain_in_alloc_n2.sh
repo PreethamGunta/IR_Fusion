@@ -1,17 +1,14 @@
 #!/usr/bin/env bash
-# Run the node-2 multi-queue chain inside an existing salloc/tmux allocation.
-# Twin of experiments/13_evidence_budget/scripts/run_chain_in_alloc_n1.sh.
-#
-#   # in the tmux pane that owns the salloc:
-#   echo $SLURM_JOB_ID
-#   bash experiments/14_evidence_gated_labels/scripts/run_chain_in_alloc_n2.sh
+# Run the experiment-14 multi-queue chain inside an existing salloc/tmux allocation.
+# Copy of experiments/12_degraded_ir_distill/scripts/run_chain_in_alloc.sh whose
+# last line execs the experiment-14 chain.
 set -euo pipefail
 REPO="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 cd "$REPO"
 
-if [[ "${MQ_UNDER_SRUN:-}" != "1" ]]; then
+if [[ "${DIRKD_UNDER_SRUN:-}" != "1" ]]; then
   : "${SLURM_JOB_ID:?run this inside the salloc allocation (tmux pane)}"
-  export MQ_UNDER_SRUN=1
+  export DIRKD_UNDER_SRUN=1
   SRUN_ARGS=${SRUN_ARGS:---ntasks=1 --cpus-per-task=${SLURM_CPUS_PER_TASK:-16} --gres=gpu:1}
   echo "[alloc] re-launching under srun --jobid=$SLURM_JOB_ID $SRUN_ARGS"
   # shellcheck disable=SC2086
@@ -26,8 +23,7 @@ fi
 END_EPOCH=$(date -d "$END" +%s)
 export SLURM_SUBMIT_DIR="$REPO"
 export JOB_END_EPOCH=$(( END_EPOCH - 120 ))
-export MQ_JOB_END_FROM_ALLOC=1
-export MQ_UNDER_SRUN=1
+export DIRKD_JOB_END_FROM_ALLOC=1
 export CHAIN_LINK=0
 echo "[alloc] step ${SLURM_STEP_ID:-?} of job $SLURM_JOB_ID ends $END; " \
      "JOB_END_EPOCH=$JOB_END_EPOCH"

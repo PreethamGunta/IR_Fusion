@@ -10,8 +10,7 @@
 #SBATCH --requeue
 #SBATCH --open-mode=append
 #SBATCH --output=experiments/14_evidence_gated_labels/logs/slurm/%x_%j.out
-# All #SBATCH lines must stay directly under the shebang.
-# Node-2 chain for experiment 14.  Runs the shared multi_queue.py in --format n2
+# Node-2 chain for experiment 14: runs the shared multi_queue.py in --format n2
 # over queues_n2.list.  Pre-queued allocations run queued_alloc_n2.sh instead,
 # which sets MAX_LINKS=1 so this script never submits a successor itself.
 set -uo pipefail
@@ -21,7 +20,7 @@ source "$NODE_ENV"
 mkdir -p experiments/14_evidence_gated_labels/logs/slurm "$CHAIN_DIR"
 LINK="${CHAIN_LINK:-0}"; MAX_LINKS="${MAX_LINKS:-80}"
 export CHAIN_DIR SLURM_JOB_ID
-if [[ "${MQ_JOB_END_FROM_ALLOC:-}" == "1" ]]; then
+if [[ "${DIRKD_JOB_END_FROM_ALLOC:-}" == "1" ]]; then
   :  # the in-allocation wrapper derived JOB_END_EPOCH from the salloc EndTime
 else
   export JOB_END_EPOCH=$(( $(date +%s) + 24*3600 - 120 ))
@@ -53,7 +52,7 @@ resubmit() {
   local m="$CHAIN_DIR/successor_mq_of_${SLURM_JOB_ID}"
   [[ -f "$m" || -f "$CHAIN_DIR/ALL_DONE_MQ" || -f "$CHAIN_DIR/PAUSE" ]] && return 0
   (( LINK + 1 >= MAX_LINKS )) && { echo "MAX_LINKS reached"; return 0; }
-  unset JOB_END_EPOCH MQ_JOB_END_FROM_ALLOC MQ_UNDER_SRUN
+  unset JOB_END_EPOCH DIRKD_JOB_END_FROM_ALLOC DIRKD_UNDER_SRUN
   local jid; jid=$(sbatch --parsable --nodelist="$PIN_NODE" \
       --dependency=afterany:"$SLURM_JOB_ID" \
       --export=ALL,CHAIN_LINK=$((LINK+1)) "$CHAIN_SBATCH") || return 1
@@ -66,7 +65,7 @@ trap 'resubmit' TERM
 exec 9>"$CHAIN_DIR/queue.lock"
 flock -n 9 || { echo "another queue runner holds the lock; exiting"; exit 0; }
 
-if [[ "${MQ_UNDER_SRUN:-}" == "1" ]]; then
+if [[ "${DIRKD_UNDER_SRUN:-}" == "1" ]]; then
   "$PY" experiments/13_evidence_budget/scripts/multi_queue.py \
     --format n2 "${MQ_ARGS[@]}" --node-env "$NODE_ENV" --chain-dir "$CHAIN_DIR" &
 else

@@ -1,66 +1,83 @@
 import numpy as np
+import pytest
+import torch
 
-from egate.gate import ARMS, decide, ignored_share, size_terciles, soft_weight
-
-
-def test_soft_weight_matches_prereg_formula():
-    s = np.array([0.0, 2.5, 5.0])
-    w = soft_weight(s)
-    assert np.allclose(w, [1.0, 1.0 - 0.6 * 0.25, 0.4])
-    # monotone non-increasing, bounded in [0.4, 1]
-    assert w[0] > w[1] > w[2]
-    assert w.min() >= 0.4 - 1e-12
+from elabels import NC, gate
+from elabels.gate import IGNORE, decide_levels, encode_cls, decode_cls, size_bin, tile_severity
 
 
-def test_size_terciles_equal_count_and_bounds():
-    sizes = np.arange(1, 10, dtype=float)  # 9 boxes -> 3 per tercile
-    t = size_terciles(sizes)
-    assert set(t.tolist()) <= {0, 1, 2}
-    assert np.bincount(t).tolist() == [3, 3, 3]
-    # larger boxes never land in a lower tercile
-    assert t[0] <= t[4] <= t[8]
+@pytest.fixture
+def _no_dprime(monkeypatch):
+    def fake(img, boxes):
+        return np.asarray(boxes, dtype=float)[:, 0]  # d_fast = x1 (controllable)
+    monkeypatch.setattr(gate, "_dprime_fast_all", fake)
 
 
-def test_plain_keeps_everything():
-    d = np.array([0.1, 5.0, 2.0])
-    keep, w = decide("plain", d, [3, 3, 3], [1, 2, 3], d_star=2.5)
-    assert keep.all() and np.allclose(w, 1.0)
+def _call(policy, d, spec, dstar=2.5, sizes=None, seed=0, monkeypatch=None):
+    n = len(d)
+    monkeypatch.setattr(gate, "_dprime_fast_all",
+                        lambda img, boxes: np.asarray(d, dtype=float))
+    if sizes is None:
+        sizes = [30.0] * n  # sqrt(w*h)
+    boxes = np.array([[0, 0, s, s] for s in sizes], dtype=float)  # w=h=s
+    rng = np.random.default_rng(seed)
+    levels, d_fast = decide_levels("gated" if policy == "gated" else policy,
+                                   np.zeros((80, 80), np.uint8), boxes, spec,
+                                   dstar, rng)
+    return levels, d_fast
 
 
-def test_gated_threshold_is_inclusive():
-    d = np.array([2.49, 2.5, 2.51])
-    keep, _ = decide("gated", d, [1, 1, 1], [1, 2, 3], d_star=2.5)
-    assert keep.tolist() == [False, True, True]
+def test_size_bin_boundaries():
+    assert size_bin(10, 10) == 0
+    assert size_bin(20, 20) == 1
+    assert size_bin(40, 40) == 2
+    assert size_bin(100, 100) == 3
 
 
-def test_random_drops_same_count_per_tercile():
-    # 9 boxes, gated drops exactly the first of each tercile (1 per tercile).
-    d = np.array([0.0, 9.0, 9.0, 0.0, 9.0, 9.0, 0.0, 9.0, 9.0])
-    sizes = np.arange(1, 10, dtype=float)
-    gated_keep, _ = decide("gated", d, [1] * 9, sizes, d_star=2.5)
-    assert (~gated_keep).sum() == 3
-    rng = np.random.default_rng(0)
-    keep, _ = decide("random", d, [1] * 9, sizes, d_star=2.5, rng=rng)
-    t = size_terciles(sizes)
-    for k in (0, 1, 2):
-        idx = np.flatnonzero(t == k)
-        assert (~keep[idx]).sum() == (~gated_keep[idx]).sum()
+def test_tile_severity():
+    assert tile_severity([]) == 0
+    assert tile_severity([("D1_netd", 3), ("O1_defocus", 1)]) == 3
 
 
-def test_ignored_share_reports_fraction():
-    d = np.array([0.0, 1.0, 3.0, 4.0])
-    share = ignored_share("gated", d, [1] * 4, [1, 2, 3, 4], d_star=2.5)
-    assert abs(share - 0.5) < 1e-12
-    assert ignored_share("plain", d, [1] * 4, [1, 2, 3, 4], 2.5) == 0.0
+def test_plain_all_zero(monkeypatch):
+    levels, _ = _call("plain", [0.0, 5.0], [], monkeypatch=monkeypatch)
+    assert levels.tolist() == [0, 0]
 
 
-def test_bad_arm_raises():
-    try:
-        decide("nope", [1.0], [1.0], [1.0], 2.5)
-    except ValueError:
-        return
-    raise AssertionError("expected ValueError for unknown arm")
+def test_soft_equals_severity(monkeypatch):
+    levels, _ = _call("soft", [0.0, 5.0], [("D1_netd", 4)], monkeypatch=monkeypatch)
+    assert levels.tolist() == [4, 4]
+    levels, _ = _call("soft", [0.0, 5.0], [], monkeypatch=monkeypatch)
+    assert levels.tolist() == [0, 0]
 
 
-def test_arms_tuple_is_the_prereg_set():
-    assert ARMS == ("plain", "soft", "random", "gated")
+def test_gated_ignores_below_dstar(monkeypatch):
+    levels, _ = _call("gated", [1.0, 2.0, 3.0], [], dstar=2.5, monkeypatch=monkeypatch)
+    assert levels.tolist() == [IGNORE, IGNORE, 0]
+
+
+def test_random_ignores_same_count_per_bin_and_deterministic(monkeypatch):
+    d = [1.0, 3.0, 1.0, 3.0, 1.0, 3.0]  # gated ignores the three 1.0s
+    sizes = [20.0, 20.0, 40.0, 40.0, 100.0, 100.0]  # one ignore per bin
+    a, _ = _call("random", d, [], dstar=2.5, sizes=sizes, seed=0, monkeypatch=monkeypatch)
+    b, _ = _call("random", d, [], dstar=2.5, sizes=sizes, seed=0, monkeypatch=monkeypatch)
+    assert (a == IGNORE).sum() == 3
+    assert (a == b).all()  # deterministic per seed
+
+
+def test_encode_decode_roundtrip_numpy():
+    cls = np.array([[0], [2], [4]], dtype=np.float32)
+    levels = np.array([0, 3, 6], dtype=np.int8)
+    enc = encode_cls(cls, levels, NC)
+    c, lv = decode_cls(enc, NC)
+    assert (c.reshape(-1) == cls.reshape(-1)).all()
+    assert (lv.reshape(-1) == levels).all()
+
+
+def test_encode_decode_roundtrip_torch():
+    cls = torch.tensor([[0], [2], [4]], dtype=torch.float32)
+    levels = torch.tensor([0, 3, 6], dtype=torch.float32).reshape(-1, 1)
+    enc = cls + NC * levels
+    c, lv = decode_cls(enc, NC)
+    assert torch.equal(c, cls)
+    assert torch.equal(lv, levels)
