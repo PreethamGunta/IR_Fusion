@@ -31,9 +31,23 @@ if (( JOB_END_EPOCH <= $(date +%s) + 300 )); then
   exit 4
 fi
 echo "=== link $LINK job $SLURM_JOB_ID host $(hostname -s) restart ${SLURM_RESTART_COUNT:-0} $(date -Is) ==="
-if ! nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; then
-  echo "[chain] GPU/NVML unavailable (driver/library mismatch?); refusing to" \
-       "start and exiting 4 so the chain does not spin" >&2
+GPUINFO=$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null || true)
+if [[ -n "$GPUINFO" ]]; then
+  echo "$GPUINFO"
+else
+  echo "[chain] nvidia-smi/NVML unavailable (driver/library mismatch);" \
+       "testing CUDA through torch instead (libcuda is what training uses)"
+fi
+if ! "$PY" - <<'PY'
+import torch
+assert torch.cuda.is_available(), "torch.cuda.is_available() is False"
+x = torch.randn(64, 64, device="cuda")
+y = x @ x
+torch.cuda.synchronize()
+print(f"CUDA ok: {torch.cuda.get_device_name(0)} sum={float(y.sum()):.3f}")
+PY
+then
+  echo "[chain] CUDA is unusable; refusing to start and exiting 4" >&2
   exit 4
 fi
 

@@ -152,9 +152,10 @@ def build_report(d: dict, queue: dict) -> str:
       "60 epochs, `sev135`), not a result. The RGB-privilege arms (`c`, `cp`, "
       "`d`, `A2b/c`, Pilot A) are blocked on the missing E14 checkpoint; the "
       "method arm `e` and the full 100-epoch budgets have not run yet. A "
-      "node-wide NVIDIA kernel/userspace mismatch stopped all GPU work on "
-      "2026-12-05 21:24Z; the queue is intact on disk and resumes when the "
-      "driver is fixed.\n")
+      "NVML userspace/kernel mismatch (580.196 vs 580.178) broke "
+      "`nvidia-smi`, but CUDA works through libcuda/torch (6 devices, a real "
+      "matmul succeeds), so GPU jobs can run; the chain guard was too strict "
+      "and now tests CUDA directly. The queue is intact on disk and resumes.\n")
     A("## 1. Mission and pre-registered logic\n")
     A("**Question:** when the deployed thermal camera is degraded, which "
       "privileged teacher helps a real-time IR-only detector, and why?\n")
@@ -181,8 +182,8 @@ def build_report(d: dict, queue: dict) -> str:
       "* 53-item node-1 queue: benchmark calibration, LOSO, controls "
       "(dual-IR, YOLO12m, YOLO26s), statistics and TensorRT. See "
       "`thermalchain_node1/STATUS.md` and `BUNDLE_REPORT.md`.\n"
-      "* The host NVML outage on 2026-12-05 affects node 1 as well; its live "
-      "state is not independently verified in this bundle.\n")
+      "* The host `nvidia-smi`/NVML mismatch affects node-1 tooling too, but "
+      "CUDA jobs can run; node-1 live state is not independently verified.\n")
     A("## 3. Node-2 status\n")
     A("* Code tree: `src/dirkd`, `scripts`, `slurm`, `tests`, docs. "
       "**40 unit tests pass**; CPU end-to-end smoke (`gt`, KD `b`, 9-ch `c`) "
@@ -238,8 +239,9 @@ def build_report(d: dict, queue: dict) -> str:
     A("## 5. What has *not* run (important)\n")
     A("* **No `c` / `cp` / `d` / `A2b` / `A2c` / Pilot A**: E14 is absent. "
       "The RGB-privilege test and the clean fair-KD re-test cannot be evaluated.\n"
-      "* **No method arm `e`**: it is independent of E14 but the GPU outage hit "
-      "before it ran. Its probe is fitted and healthy.\n"
+      "* **No method arm `e`**: it is independent of E14 but the chain stopped "
+      "before it ran (successor storm / nvidia-smi false negative). Its probe is "
+      "fitted and healthy.\n"
       "* **No full-budget 100-ep arms** and no f1/f2/g/YOLO26 yet; only the "
       "a/b/born-again 60-ep screens completed.\n"
       "* **No gates** have been assembled; no LOCK; params are not locked. "
@@ -253,10 +255,12 @@ def build_report(d: dict, queue: dict) -> str:
       f"without E14/dual-IR **{424.1*r/24:.1f} days**, E14 remainder "
       f"**{72.3*r/24:.1f} days**, `cp` **{31.2*r/24:.1f} days** (24 h links, "
       "no queue wait).\n"
-      "* **Hard blocker:** node `ub` NVIDIA kernel 580.178.04 vs userspace "
-      "libnvidia-ml 580.196.07; `nvidia-smi` fails for every user. All GPUs "
-      "were allocated at the last check. No chain job is running. The new "
-      "chain refuses to start if `nvidia-smi` fails.\n"
+      "* **GPU access is fine through CUDA.** `nvidia-smi` fails (NVML "
+      "580.196 vs kernel 580.178), but `torch.cuda.is_available()` is True with "
+      "6 devices, the device name resolves, and a real 64x64 matmul succeeds; "
+      "other users run jobs. The chain now tests a CUDA matmul and proceeds "
+      "when `nvidia-smi` fails; it exits 4 only if CUDA itself is unusable. "
+      "The earlier 'outage' was a false negative from gating on nvidia-smi.\n"
       "* Secondary blockers: E14 checkpoint missing; node-1 dual-IR teacher "
       "not readable by `yash_gupta`; params/LOCK not locked.\n")
     A("## 7. Engineering incidents fixed (so they are not repeated)\n")
@@ -291,8 +295,9 @@ def build_report(d: dict, queue: dict) -> str:
       "A3 rule asks for seed SD/MDE from the first three `a` seeds. We have two. "
       "Should the next GPU block prioritize `a` seed 2 (and b seed 2) before "
       "the 100-ep arms?\n"
-      "4. **GPU outage.** Is it acceptable to wait for the admin, or should we "
-      "ask for another node? No GPU work is possible on `ub` now.\n"
+      "4. **GPU access.** CUDA works via libcuda/torch while `nvidia-smi` is "
+      "broken. Is a real matmul the right restart check, and should node 1 "
+      "switch its smokes to the same check?\n"
       "5. **`gt_ident`** was invalid because mosaic closed at epoch 0; the new "
       "`gt_ident2` uses `--close-mosaic 0`. Is the E00-prefix check still worth "
       "the 0.3 h, and should it use E00's rect val path rather than the "
@@ -300,7 +305,7 @@ def build_report(d: dict, queue: dict) -> str:
       "6. **Bundle scope.** We track metrics/metadata/logs in git but not "
       "checkpoints or per-image predictions. Is that sufficient for review, or "
       "do you want a separate LFS/handoff channel for selected `best.pt`?\n")
-    A("## 9. Exact next commands (run node, when `nvidia-smi` works)\n")
+    A("## 9. Exact next commands (run node, when the torch CUDA test passes)\n")
     A("```bash\ncd ~/btp_ir\ngit pull --no-rebase\n"
       "python experiments/12_degraded_ir_distill/scripts/bootstrap_node.py \\\n"
       "    --pin-node ub --download --install-deps\n"
@@ -412,8 +417,9 @@ def main() -> None:
             "R2 0.72/0.69/0.40; E1 label disagreement 0.88% (drop topic).\n\n"
             "Blockers: E14 checkpoint missing (c/cp/d/A2/Pilot A blocked), "
             "node-1 dual-IR teacher unreadable, params not locked, and a "
-            "node-wide NVIDIA kernel/userspace mismatch stopped all GPU work "
-            "on 2026-12-05. The queue is intact and resumes.\n\n"
+            "NVML/kernel mismatch broke nvidia-smi, but CUDA works through torch "
+            "(a real matmul succeeds) and other users run; the chain now tests "
+            "CUDA and proceeds. The queue is intact and resumes.\n\n"
             "Answer concretely: (1) continue the 5-seed 100-ep b/a budget or "
             "first run method e screens? (2) how hard should we push for E14, "
             "and what is the fallback paper if it is unavailable? (3) is the "
@@ -490,6 +496,13 @@ def main() -> None:
             run(["git", "-C", str(REPO), "log", "--oneline", "-40"]))
         (node2 / "env" / "git_status.txt").write_text(
             run(["git", "-C", str(REPO), "status", "--short"]))
+        (node2 / "env" / "cuda_test.txt").write_text(
+            run([sys.executable, "-c",
+                 "import torch; print('available',torch.cuda.is_available());"
+                 "print('count',torch.cuda.device_count());"
+                 "print(torch.cuda.get_device_name(0));"
+                 "x=torch.randn(64,64,device='cuda'); y=x@x;"
+                 "torch.cuda.synchronize(); print('sum',float(y.sum()))"]))
         (node2 / "env" / "nvidia_smi.txt").write_text(
             run(["nvidia-smi"])
             + "\n\n/proc/driver/nvidia/version:\n"

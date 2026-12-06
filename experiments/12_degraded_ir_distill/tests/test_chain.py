@@ -124,6 +124,7 @@ def test_chain_has_stale_epoch_and_nvml_guards():
     assert "DIRKD_JOB_END_FROM_ALLOC" in text
     assert "unset JOB_END_EPOCH" in text
     assert "not >5 min in the future" in text
-    assert "GPU/NVML unavailable" in text
+    assert "testing CUDA through torch" in text
+    assert "CUDA is unusable" in text
     wrapper = (EXP / "scripts" / "run_chain_in_alloc.sh").read_text()
     assert "DIRKD_JOB_END_FROM_ALLOC=1" in wrapper

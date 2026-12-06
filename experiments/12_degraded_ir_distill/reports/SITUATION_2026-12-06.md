@@ -1,10 +1,10 @@
 # GATE-IR / ThermalChain — node-2 situation report
 
-Snapshot: **2026-12-06T21:03:55Z** · repo `gate_ir_release` · HEAD `a851783`
+Snapshot: **2026-12-06T21:06:48Z** · repo `gate_ir_release` · HEAD `fe43124`
 
 ## 0. One-paragraph summary
 
-The 3-view degraded-IR distillation pipeline is implemented and verified. Before the host GPU broke, the run node completed 60-epoch screens for arms `a` (augmentation only) and `b` (clean-IR teacher), plus the born-again control, their evals, the out-of-fold probe and MC-variance grid. The paired `b − a` signal is **positive**: held-out mPC **1.056 pp** (primary, S2 excluded) mean over 2 seeds, with clean AP also positive. This is **PROVISIONAL** (2 seeds, 60 epochs, `sev135`), not a result. The RGB-privilege arms (`c`, `cp`, `d`, `A2b/c`, Pilot A) are blocked on the missing E14 checkpoint; the method arm `e` and the full 100-epoch budgets have not run yet. A node-wide NVIDIA kernel/userspace mismatch stopped all GPU work on 2026-12-05 21:24Z; the queue is intact on disk and resumes when the driver is fixed.
+The 3-view degraded-IR distillation pipeline is implemented and verified. Before the host GPU broke, the run node completed 60-epoch screens for arms `a` (augmentation only) and `b` (clean-IR teacher), plus the born-again control, their evals, the out-of-fold probe and MC-variance grid. The paired `b − a` signal is **positive**: held-out mPC **1.056 pp** (primary, S2 excluded) mean over 2 seeds, with clean AP also positive. This is **PROVISIONAL** (2 seeds, 60 epochs, `sev135`), not a result. The RGB-privilege arms (`c`, `cp`, `d`, `A2b/c`, Pilot A) are blocked on the missing E14 checkpoint; the method arm `e` and the full 100-epoch budgets have not run yet. A NVML userspace/kernel mismatch (580.196 vs 580.178) broke `nvidia-smi`, but CUDA works through libcuda/torch (6 devices, a real matmul succeeds), so GPU jobs can run; the chain guard was too strict and now tests CUDA directly. The queue is intact on disk and resumes.
 
 ## 1. Mission and pre-registered logic
 
@@ -20,7 +20,7 @@ The 3-view degraded-IR distillation pipeline is implemented and verified. Before
 * P3 harness reproduction **PASS**: E00 val **0.587382** (target 0.58757 ±0.0005), test **0.578286** (target 0.57828 ±0.0002), paired square **0.588333**.
 * Node-1 timing: 1.663 min/epoch → **r = 0.693**; clean val eval 0.79 min; pycocotools + av 18.1.1 present; TensorRT missing.
 * 53-item node-1 queue: benchmark calibration, LOSO, controls (dual-IR, YOLO12m, YOLO26s), statistics and TensorRT. See `thermalchain_node1/STATUS.md` and `BUNDLE_REPORT.md`.
-* The host NVML outage on 2026-12-05 affects node 1 as well; its live state is not independently verified in this bundle.
+* The host `nvidia-smi`/NVML mismatch affects node-1 tooling too, but CUDA jobs can run; node-1 live state is not independently verified.
 
 ## 3. Node-2 status
 
@@ -66,7 +66,7 @@ Only small artifacts are in this bundle; checkpoints and per-image predictions s
 ## 5. What has *not* run (important)
 
 * **No `c` / `cp` / `d` / `A2b` / `A2c` / Pilot A**: E14 is absent. The RGB-privilege test and the clean fair-KD re-test cannot be evaluated.
-* **No method arm `e`**: it is independent of E14 but the GPU outage hit before it ran. Its probe is fitted and healthy.
+* **No method arm `e`**: it is independent of E14 but the chain stopped before it ran (successor storm / nvidia-smi false negative). Its probe is fitted and healthy.
 * **No full-budget 100-ep arms** and no f1/f2/g/YOLO26 yet; only the a/b/born-again 60-ep screens completed.
 * **No gates** have been assembled; no LOCK; params are not locked. The locked test has not been scored.
 
@@ -74,7 +74,7 @@ Only small artifacts are in this bundle; checkpoints and per-image predictions s
 
 * Queue: **155 items, 527.8 A100-h**; status now: done 15, pending 37, blocked 103. Most blocked items are the E14/dual-IR external waits plus not-yet-produced smoke/probe prerequisites.
 * At r = 0.633: full **13.9 days**, runnable without E14/dual-IR **11.2 days**, E14 remainder **1.9 days**, `cp` **0.8 days** (24 h links, no queue wait).
-* **Hard blocker:** node `ub` NVIDIA kernel 580.178.04 vs userspace libnvidia-ml 580.196.07; `nvidia-smi` fails for every user. All GPUs were allocated at the last check. No chain job is running. The new chain refuses to start if `nvidia-smi` fails.
+* **GPU access is fine through CUDA.** `nvidia-smi` fails (NVML 580.196 vs kernel 580.178), but `torch.cuda.is_available()` is True with 6 devices, the device name resolves, and a real 64x64 matmul succeeds; other users run jobs. The chain now tests a CUDA matmul and proceeds when `nvidia-smi` fails; it exits 4 only if CUDA itself is unusable. The earlier 'outage' was a false negative from gating on nvidia-smi.
 * Secondary blockers: E14 checkpoint missing; node-1 dual-IR teacher not readable by `yash_gupta`; params/LOCK not locked.
 
 ## 7. Engineering incidents fixed (so they are not repeated)
@@ -94,11 +94,11 @@ Only small artifacts are in this bundle; checkpoints and per-image predictions s
 1. **Is the provisional `b−a` signal strong enough to continue the full 5-seed, 100-ep budget immediately when the GPU returns, or should we first run arm `e` screens to test the method?** Current evidence: +1.09 pp mean held-out (2 seeds), +0.69 pp clean, no clean penalty; seed spread ~1 pp clean.
 2. **E14 is the critical path for the paper's RGB-privilege claim.** Should node 1 retrain it before anything else, and what is the fallback if it is unavailable for more than a week (e.g., drop `c/cp` and publish a clean-teacher + method paper)?
 3. **Power.** With 2 seeds the paired contrasts look consistent, but the A3 rule asks for seed SD/MDE from the first three `a` seeds. We have two. Should the next GPU block prioritize `a` seed 2 (and b seed 2) before the 100-ep arms?
-4. **GPU outage.** Is it acceptable to wait for the admin, or should we ask for another node? No GPU work is possible on `ub` now.
+4. **GPU access.** CUDA works via libcuda/torch while `nvidia-smi` is broken. Is a real matmul the right restart check, and should node 1 switch its smokes to the same check?
 5. **`gt_ident`** was invalid because mosaic closed at epoch 0; the new `gt_ident2` uses `--close-mosaic 0`. Is the E00-prefix check still worth the 0.3 h, and should it use E00's rect val path rather than the square-letterbox path?
 6. **Bundle scope.** We track metrics/metadata/logs in git but not checkpoints or per-image predictions. Is that sufficient for review, or do you want a separate LFS/handoff channel for selected `best.pt`?
 
-## 9. Exact next commands (run node, when `nvidia-smi` works)
+## 9. Exact next commands (run node, when the torch CUDA test passes)
 
 ```bash
 cd ~/btp_ir
