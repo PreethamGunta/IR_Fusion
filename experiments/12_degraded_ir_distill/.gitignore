@@ -1,9 +1,37 @@
-# Experiment 12 local state and artifacts (never committed).
-logs/
-runs/
-results/
+# Node-local / heavy artifacts.  Small provenance files are tracked so the two
+# nodes can exchange context through git (root .gitignore un-ignores runs/,
+# logs/ and results/ for this experiment only).
 configs/
 refs/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# logs: keep small provenance, drop bulky runtime output and fixtures
+logs/node.env
+logs/tiny_dv/
+logs/slurm/
+logs/smoke/
+logs/views_throughput.json
+logs/run_ledger*.jsonl
+logs/timing_run.txt
+logs/chain/queue.lock
+logs/chain/STOP_*
+logs/local_archive/
+
+# run directories: metadata yes, weights/plots no
+runs/*/weights/
+runs/*/*.png
+runs/*/*.jpg
+runs/*/*.pt
+# throwaway smoke runs and the 2-epoch timing run (evidence is in logs/)
+runs/smoke_*
+runs/timing_e00*
+
+# results: aggregate metrics yes, per-image predictions/caches no
+results/preds/
+results/gt/
+results/day_night_*.json
+
+# per-node preflight output (differs between nodes; not shared context)
+logs/smoke/summary.json

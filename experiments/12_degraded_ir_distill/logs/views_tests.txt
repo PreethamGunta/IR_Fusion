@@ -1,0 +1,9 @@
+................s.......................                                 [100%]
+=============================== warnings summary ===============================
+experiments/12_degraded_ir_distill/tests/test_math.py::test_combine_losses_vector_and_scalar
+  /home2/home/yash_gupta/btp_ir/experiments/12_degraded_ir_distill/tests/test_math.py:74: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+  Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+    assert float(total) == 6.0 + 4.0
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+39 passed, 1 skipped, 1 warning in 12.22s

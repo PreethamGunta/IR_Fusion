@@ -1,0 +1,23 @@
+{
+ "timestamp": "2026-12-04T22:33:13Z",
+ "host": "ub",
+ "tests": {
+  "returncode": 2,
+  "summary": "4 errors in 1.28s",
+  "quarantined_v1_note": "test_unified.py failures are quarantined"
+ },
+ "timing": {
+  "ok": true,
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "t_node_s": 91.13,
+  "t_epoch1_s": 129.945,
+  "t_epoch2_s": 221.075,
+  "r": 0.6328472222222222,
+  "wall_s": 249.57556128501892,
+  "epochs": 2,
+  "compute_cap": [
+   8,
+   9
+  ]
+ }
+}

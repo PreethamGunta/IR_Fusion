@@ -1,0 +1,52 @@
+$ /home2/home/yash_gupta/.conda/envs/gateir/bin/python -m pytest /home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/tests /home2/home/yash_gupta/btp_ir/experiments/10_ir_distillation/tests -q
+
+
+==================================== ERRORS ====================================
+_______ ERROR collecting experiments/09_graph_fusion/tests/test_eval.py ________
+ImportError while importing test module '/home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/tests/test_eval.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../.conda/envs/gateir/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+experiments/09_graph_fusion/tests/test_eval.py:5: in <module>
+    from eval.coco_eval import evaluate
+E   ModuleNotFoundError: No module named 'eval'
+____ ERROR collecting experiments/09_graph_fusion/tests/test_fuse_warmup.py ____
+ImportError while importing test module '/home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/tests/test_fuse_warmup.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../.conda/envs/gateir/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+experiments/09_graph_fusion/tests/test_fuse_warmup.py:19: in <module>
+    from gfyolo.model import GFYOLO
+E   ModuleNotFoundError: No module named 'gfyolo'
+_______ ERROR collecting experiments/09_graph_fusion/tests/test_fused.py _______
+ImportError while importing test module '/home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/tests/test_fused.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../.conda/envs/gateir/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+experiments/09_graph_fusion/tests/test_fused.py:10: in <module>
+    from gfyolo.fused_trainer import adapt_first_conv, adapt_stem
+E   ModuleNotFoundError: No module named 'gfyolo'
+________ ERROR collecting experiments/09_graph_fusion/tests/test_wbf.py ________
+ImportError while importing test module '/home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/tests/test_wbf.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../.conda/envs/gateir/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+experiments/09_graph_fusion/tests/test_wbf.py:6: in <module>
+    from gfyolo.wbf import wbf_merge
+E   ModuleNotFoundError: No module named 'gfyolo'
+=========================== short test summary info ============================
+ERROR experiments/09_graph_fusion/tests/test_eval.py
+ERROR experiments/09_graph_fusion/tests/test_fuse_warmup.py
+ERROR experiments/09_graph_fusion/tests/test_fused.py
+ERROR experiments/09_graph_fusion/tests/test_wbf.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 4 errors during collection !!!!!!!!!!!!!!!!!!!!
+4 errors in 1.28s
+

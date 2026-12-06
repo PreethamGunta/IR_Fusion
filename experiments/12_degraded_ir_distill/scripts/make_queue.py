@@ -27,6 +27,7 @@ EXP11 = "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py"
 TRAIN = f"{REL}/scripts/train_student.py"
 SMOKE = f"{REL}/logs/smoke_done"
 SMOKE_C = f"{REL}/logs/smoke_c_done"   # 9-channel fused-teacher smoke
+DEPS = f"{REL}/logs/deps_done"         # eval dependencies (pycocotools, av)
 
 #: A100-hour estimates (rescaling to node hours happens in STATUS).
 H = {"setup": 0.5, "screen": 4.0, "full": 6.7, "eval_full": 0.75,
@@ -90,7 +91,7 @@ def evaluate(name, prio, protocol="sev135"):
            f"--gt \"{GT}\" --out \"{out}\" "
            f"--preds-dir \"{REL}/results/preds/{name}/val\" --workers 16")
     add(f"eval_{name}_{proto}", prio, "eval", est,
-        [f"{REL}/runs/{name}/DONE", GT], out, cmd)
+        [f"{REL}/runs/{name}/DONE", GT, DEPS], out, cmd)
     return out
 
 
@@ -112,6 +113,9 @@ add("p0d_kd_timing", 988, "cpu", 0.2, [SMOKE_C],
     f"{REL}/logs/kd_timing_done",
     f"\"$PY\" \"{REL}/scripts/record_kd_timing.py\" --run smoke_c_e2 && "
     f"touch \"{REL}/logs/kd_timing_done\"")
+add("p0e_deps", 987, "cpu", 0.1, [SMOKE],
+    DEPS,
+    f"\"$PY\" \"{REL}/scripts/check_env.py\" && touch \"{REL}/logs/deps_done\"")
 
 # ---------------------------------------------------------------------------
 # P1 / P4: pilots

@@ -33,6 +33,8 @@ step 3 writes it.
 source /opt/miniforge/etc/profile.d/conda.sh && conda activate gateir
 python -c "import torch, ultralytics; print(torch.__version__, ultralytics.__version__)"
 python -c "import pycocotools" || pip install pycocotools==2.0.11
+python -c "import av" || pip install av==18.1.1          # T2_h264 in every eval
+python experiments/12_degraded_ir_distill/scripts/check_env.py
 ```
 
 Expected: `torch 2.14.0+cu126`, `ultralytics 8.4.138`. If the GPU is Blackwell
@@ -45,7 +47,7 @@ pane), then:
 
 ```bash
 python experiments/12_degraded_ir_distill/scripts/bootstrap_node.py \
-    --pin-node <COMPUTE_NODE> --download
+    --pin-node <COMPUTE_NODE> --download --install-deps
 ```
 
 Optional flags if the paths differ from the defaults:

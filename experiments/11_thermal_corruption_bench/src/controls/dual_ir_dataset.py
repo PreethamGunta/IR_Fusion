@@ -17,12 +17,25 @@ subclass (so DataLoader workers can pickle it) rather than editing 09.
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import numpy as np
 import torch
 import cv2
 
-from gfdata.unified_v2 import UnifiedV2Dataset
-from tcorrupt import seed_for
+# The 09 pipeline is imported read-only. Resolve it from the repo root so this
+# module works even when the caller has not added 09/src to sys.path (this was
+# the P1b ModuleNotFoundError: gfdata).
+EXP = Path(__file__).resolve().parents[2]
+REPO = EXP.parents[1]
+EXP09 = REPO / "experiments" / "09_graph_fusion"
+for _p in (str(EXP / "src"), str(EXP09 / "src")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+from gfdata.unified_v2 import UnifiedV2Dataset  # noqa: E402
+from tcorrupt import seed_for  # noqa: E402
 
 
 class _DualBase(UnifiedV2Dataset):

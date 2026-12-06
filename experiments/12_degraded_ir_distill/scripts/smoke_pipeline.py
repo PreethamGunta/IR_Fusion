@@ -170,11 +170,23 @@ def main() -> None:
 
     # 0. environment ----------------------------------------------------
     try:
+        import dirkd  # noqa: F401
         from dirkd import tcorrupt_shim as tc
         record("tcorrupt", not tc.IS_STUB,
                f"{tc.SOURCE} api={tc.API_VERSION} frozen={tc.API_FROZEN}")
     except Exception as exc:
         record("tcorrupt", False, str(exc))
+
+    import importlib
+    missing = []
+    for mod, pin in (("pycocotools", "pycocotools==2.0.11"),
+                     ("av", "av==18.1.1")):
+        try:
+            importlib.import_module(mod)
+        except Exception:
+            missing.append(pin)
+    record("eval_deps", not missing,
+           "ok" if not missing else f"missing: pip install {' '.join(missing)}")
 
     tiny = None
     try:

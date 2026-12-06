@@ -116,3 +116,14 @@ def test_committed_queue_is_consistent():
     assert sum(1 for it in q["items"] if it["kind"] == "train") > 50
     p12 = [it for it in q["items"] if it["id"] == "p12_infranet"]
     assert p12 and not Path(REPO / p12[0]["requires"][0]).exists()
+
+
+def test_chain_has_stale_epoch_and_nvml_guards():
+    """The 2025-12-05 successor storm must be impossible."""
+    text = (EXP / "slurm" / "chain.sbatch").read_text()
+    assert "DIRKD_JOB_END_FROM_ALLOC" in text
+    assert "unset JOB_END_EPOCH" in text
+    assert "not >5 min in the future" in text
+    assert "GPU/NVML unavailable" in text
+    wrapper = (EXP / "scripts" / "run_chain_in_alloc.sh").read_text()
+    assert "DIRKD_JOB_END_FROM_ALLOC=1" in wrapper

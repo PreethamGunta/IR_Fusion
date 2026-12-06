@@ -1,0 +1,44 @@
+{
+ "split": "train",
+ "images": 17962,
+ "ir_boxes": 315826,
+ "rgb_boxes": 286217,
+ "matched": 274666,
+ "class_disagreement": 256,
+ "rate": 0.0009320410971871291,
+ "watch_classes": [
+  "truck",
+  "van",
+  "freight_car"
+ ],
+ "watch_matched": 28969,
+ "watch_disagreement": 254,
+ "watch_rate": 0.008767993372225483,
+ "per_class": {
+  "car": {
+   "matched": 235497,
+   "disagree": 93
+  },
+  "truck": {
+   "matched": 13401,
+   "disagree": 24
+  },
+  "bus": {
+   "matched": 10294,
+   "disagree": 3
+  },
+  "van": {
+   "matched": 6879,
+   "disagree": 13
+  },
+  "freight_car": {
+   "matched": 8595,
+   "disagree": 123
+  }
+ },
+ "decision": "drop_topic",
+ "thresholds": {
+  "discuss": 0.08,
+  "drop": 0.03
+ }
+}

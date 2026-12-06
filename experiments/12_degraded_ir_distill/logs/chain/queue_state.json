@@ -1,0 +1,5 @@
+{
+ "id": "eval_born_again_yolo12s_s0_e60_sev135",
+ "started": 1796498473.5385754,
+ "cmd": "\"$PY\" \"experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py\" --weights \"experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s0_e60/weights/best.pt\" --split val --protocol sev135 --dataset-root \"$DV_ROOT\" --gt \"experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json\" --out \"experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s0_e60_val_sev135.json\" --preds-dir \"experiments/12_degraded_ir_distill/results/preds/born_again_yolo12s_s0_e60/val\" --workers 16"
+}

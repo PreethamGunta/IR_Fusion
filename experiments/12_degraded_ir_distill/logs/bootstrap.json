@@ -1,0 +1,53 @@
+{
+ "timestamp": "2026-12-06T20:38:50Z",
+ "repo": "/home2/home/yash_gupta/btp_ir",
+ "python": "/home2/home/yash_gupta/.conda/envs/gateir/bin/python",
+ "dv_root": "/home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/data/dronevehicle_v2/yolo",
+ "pin_node": "ub",
+ "steps": {
+  "configs_exp12": {
+   "status": "PASS",
+   "detail": "still/configs/dv_rgb.yaml -> /home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/data/dronevehicle_v2/yolo/rgb\n[cfg] /home2/home/yash_gupta/btp_ir/experiments/12_degraded_ir_distill/configs/dv_paired.yaml -> /home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/data/dronevehicle_v2/yolo/ir"
+  },
+  "configs_exp09": {
+   "status": "PASS",
+   "detail": "already present"
+  },
+  "dataset": {
+   "status": "PASS",
+   "detail": "{\"ir/train\": 17962, \"ir/val\": 1469, \"ir/test\": 8980, \"rgb/train\": 17962, \"rgb/val\": 1469, \"rgb/test\": 8980}"
+  },
+  "ref_e00_ir": {
+   "status": "PASS",
+   "detail": "already copied"
+  },
+  "ref_e14_v2_100ep": {
+   "status": "WARN",
+   "detail": "missing source /home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt"
+  },
+  "ref_e30_v2_100ep": {
+   "status": "PASS",
+   "detail": "already copied"
+  },
+  "weights": {
+   "status": "PASS",
+   "detail": "missing: none"
+  },
+  "pycocotools": {
+   "status": "PASS",
+   "detail": "import ok"
+  },
+  "av": {
+   "status": "PASS",
+   "detail": "18.1.1"
+  },
+  "tcorrupt": {
+   "status": "PASS",
+   "detail": "tcorrupt/real api=1.0 frozen=True params_sha=1886c5881471"
+  },
+  "coco_gt": {
+   "status": "PASS",
+   "detail": "/home2/home/yash_gupta/btp_ir/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+  }
+ }
+}
