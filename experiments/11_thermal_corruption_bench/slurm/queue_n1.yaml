@@ -187,30 +187,6 @@ items:
     done: "{exp}/results/gates/G0_benchmark_sanity.json"
     cmd: ["$PY", "{exp}/scripts/g0_sanity.py", "--observed", "{exp}/results/eval/e00_ir_val_full.json"]
 
-  - id: P4_e14_val_full
-    prio: 7
-    kind: eval
-    est_a100_h: 1.5
-    requires: ["{repo}/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt"]
-    done: "{exp}/results/eval/e14_val_full.json"
-    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{repo}/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e14_val_full.json", "--run", "e14_v2_100ep", "--workers", "12"]
-
-  - id: P4_e30_val_full
-    prio: 7
-    kind: eval
-    est_a100_h: 1.5
-    requires: ["{repo}/experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt"]
-    done: "{exp}/results/eval/e30_val_full.json"
-    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{repo}/experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e30_val_full.json", "--run", "e30_v2_100ep", "--workers", "12"]
-
-  - id: P4_e10_val_full
-    prio: 7
-    kind: eval
-    est_a100_h: 1.5
-    requires: ["{repo}/experiments/09_graph_fusion/runs/e10_v2_100ep/weights/best.pt"]
-    done: "{exp}/results/eval/e10_val_full.json"
-    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{repo}/experiments/09_graph_fusion/runs/e10_v2_100ep/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e10_val_full.json", "--run", "e10_v2_100ep", "--workers", "12"]
-
   - id: P4_e00fix_s0_val_full
     prio: 8
     kind: eval
@@ -234,14 +210,6 @@ items:
     requires: ["{exp}/runs/e00fix_s2/DONE"]
     done: "{exp}/results/eval/e00fix_s2_val_full.json"
     cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{exp}/runs/e00fix_s2/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/e00fix_s2_val_full.json", "--run", "e00fix_s2", "--workers", "12"]
-
-  - id: P4_dualir_val_full
-    prio: 8
-    kind: eval
-    est_a100_h: 1.5
-    requires: ["{exp}/runs/dualir_e14_s0/DONE"]
-    done: "{exp}/results/eval/dualir_e14_s0_val_full.json"
-    cmd: ["$PY", "{exp}/src/tbench/eval_paired_corrupt.py", "--out", "{exp}/results/eval/dualir_e14_s0_val_full.json", "--ir-conditions", "clean,fam:D1_netd:sev:3,fam:O1_defocus:sev:3,fam:S1_lowcontrast:sev:3,fam:A1_fog:sev:3", "--rgb-modes", "clean,missing,blur3", "--models", "dualir={exp}/runs/dualir_e14_s0/weights/best.pt:6", "e00={repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt:3"]
 
   - id: P9_similarity
     prio: 9
@@ -387,7 +355,7 @@ items:
     est_a100_h: 3
     requires: ["{repo}/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt", "{repo}/experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt"]
     done: "{exp}/results/eval/paired_core_val.json"
-    cmd: ["$PY", "{exp}/src/tbench/eval_paired_corrupt.py", "--out", "{exp}/results/eval/paired_core_val.json", "--ir-conditions", "clean,fam:D1_netd:sev:3,fam:O1_defocus:sev:3,fam:S1_lowcontrast:sev:3,fam:A1_fog:sev:3", "--rgb-modes", "clean,missing,blur3", "--models", "e14={repo}/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt:6", "e30={repo}/experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt:6", "e00={repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt:3"]
+    cmd: ["$PY", "{exp}/src/tbench/eval_paired_corrupt.py", "--out", "{exp}/results/eval/paired_core_val.json", "--ir-conditions", "clean,fam:D1_netd:sev:3,fam:O1_defocus:sev:3,fam:S1_lowcontrast:sev:3,fam:A1_fog:sev:3", "--rgb-modes", "clean,missing,blur3", "--models", "e14={repo}/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt:6", "e30={repo}/experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt:6", "e10={repo}/experiments/09_graph_fusion/runs/e10_v2_100ep/weights/best.pt:6", "e00={repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt:3"]
 
   - id: P6_regret_rgbdrop
     prio: 9
@@ -490,3 +458,60 @@ items:
     requires: ["{exp}/logs/model_zoo_approved"]
     done: "{exp}/runs/p18/DONE"
     cmd: ["$PY", "-c", "print('T-drop: D&B model-zoo filler deferred'); raise SystemExit(4)"]
+
+  # ---- fused and 3-channel evaluation after training ----------------------
+  - id: P4_paired_full
+    prio: 8
+    kind: eval
+    est_a100_h: 6
+    requires: ["{repo}/experiments/09_graph_fusion/runs/e10_v2_100ep/weights/best.pt", "{repo}/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt", "{repo}/experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt"]
+    done: "{exp}/results/eval/paired_full_val.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_paired_corrupt.py", "--out", "{exp}/results/eval/paired_full_val.json", "--ir-protocol", "full", "--rgb-modes", "clean", "--models", "e10={repo}/experiments/09_graph_fusion/runs/e10_v2_100ep/weights/best.pt:6", "e14={repo}/experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt:6", "e30={repo}/experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt:6", "e00={repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt:3"]
+
+  - id: P4_dualir_full
+    prio: 8
+    kind: eval
+    est_a100_h: 3
+    requires: ["{exp}/runs/dualir_e14_s0/DONE"]
+    done: "{exp}/results/eval/paired_dualir_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_paired_corrupt.py", "--out", "{exp}/results/eval/paired_dualir_full.json", "--ir-protocol", "full", "--rgb-modes", "clean", "--models", "dualir={exp}/runs/dualir_e14_s0/weights/best.pt:6", "e00={repo}/experiments/09_graph_fusion/runs/e00_ir/weights/best.pt:3"]
+
+  - id: P4_paired_summary
+    prio: 9
+    kind: cpu
+    est_a100_h: 0.1
+    requires: ["{exp}/results/eval/paired_full_val.json", "{exp}/results/eval/paired_dualir_full.json"]
+    done: "{exp}/results/eval/paired_summary.json"
+    cmd: ["$PY", "{exp}/scripts/paired_metrics.py", "--input", "{exp}/results/eval/paired_full_val.json", "--input", "{exp}/results/eval/paired_dualir_full.json", "--out", "{exp}/results/eval/paired_summary.json", "--report", "{exp}/reports/P4_paired_summary.md"]
+
+  - id: P5_yolo12m_val_full
+    prio: 8
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{exp}/runs/yolo12m_ir_s0/DONE"]
+    done: "{exp}/results/eval/yolo12m_ir_s0_val_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{exp}/runs/yolo12m_ir_s0/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/yolo12m_ir_s0_val_full.json", "--run", "yolo12m_ir_s0", "--workers", "12"]
+
+  - id: P7_yolo26s_s0_val_full
+    prio: 8
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{exp}/runs/yolo26s_ir_s0/DONE"]
+    done: "{exp}/results/eval/yolo26s_ir_s0_val_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{exp}/runs/yolo26s_ir_s0/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/yolo26s_ir_s0_val_full.json", "--run", "yolo26s_ir_s0", "--workers", "12"]
+
+  - id: P7_yolo26s_s1_val_full
+    prio: 8
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{exp}/runs/yolo26s_ir_s1/DONE"]
+    done: "{exp}/results/eval/yolo26s_ir_s1_val_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{exp}/runs/yolo26s_ir_s1/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/yolo26s_ir_s1_val_full.json", "--run", "yolo26s_ir_s1", "--workers", "12"]
+
+  - id: P7_yolo26s_s2_val_full
+    prio: 8
+    kind: eval
+    est_a100_h: 1.5
+    requires: ["{exp}/runs/yolo26s_ir_s2/DONE"]
+    done: "{exp}/results/eval/yolo26s_ir_s2_val_full.json"
+    cmd: ["$PY", "{exp}/src/tbench/eval_corrupt.py", "--weights", "{exp}/runs/yolo26s_ir_s2/weights/best.pt", "--split", "val", "--protocol", "full", "--dataset-root", "{repo}/experiments/09_graph_fusion/data/dronevehicle_v2/yolo", "--gt", "{repo}/experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json", "--out", "{exp}/results/eval/yolo26s_ir_s2_val_full.json", "--run", "yolo26s_ir_s2", "--workers", "12"]

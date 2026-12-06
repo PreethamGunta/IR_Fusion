@@ -30,7 +30,7 @@ for p in (str(EXP / "src"), str(EXP09 / "src")):
         sys.path.insert(0, p)
 
 import tcorrupt as tc  # noqa: E402
-from tbench.metrics import day_night_ids, subset_gt  # noqa: E402
+from tbench.metrics import conditions_for, day_night_ids, subset_gt  # noqa: E402
 from eval.coco_eval import evaluate  # noqa: E402
 from eval.geometry import unletterbox  # noqa: E402
 from gfyolo.paired_dataset import PairedYOLODataset, make_paired_dataset  # noqa: E402
@@ -126,6 +126,9 @@ def main() -> None:
     ap.add_argument("--models", nargs="+", required=True,
                     help="name=path[:channels]")
     ap.add_argument("--ir-conditions", default="clean")
+    ap.add_argument("--ir-protocol", default=None,
+                    choices=["clean", "sev135", "full"],
+                    help="enumerate IR conditions from a protocol instead of --ir-conditions")
     ap.add_argument("--rgb-modes", default="clean,missing,blur3")
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--limit", type=int, default=0)
@@ -136,7 +139,10 @@ def main() -> None:
     from ultralytics import YOLO
 
     models = parse_models(args.models)
-    ir_conds = [c.strip() for c in args.ir_conditions.split(",") if c.strip()]
+    ir_conds = (conditions_for(args.ir_protocol) if args.ir_protocol
+                else [c.strip() for c in args.ir_conditions.split(",") if c.strip()])
+    if "clean" not in ir_conds:
+        ir_conds = ["clean"] + ir_conds
     rgb_modes = [c.strip() for c in args.rgb_modes.split(",") if c.strip()]
 
     ds = make_paired_dataset(

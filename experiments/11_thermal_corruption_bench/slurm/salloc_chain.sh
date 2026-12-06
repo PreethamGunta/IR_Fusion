@@ -37,7 +37,6 @@ if [[ ! -f "$CHAIN_DIR/dualir_smoke_ok" ]]; then
   touch "$CHAIN_DIR/dualir_smoke_ok"
 fi
 
-echo 0 > "$CHAIN_DIR/crashes"
 "$PY" "$EXP/scripts/queue_runner.py" --queue "$EXP/slurm/queue_n1.yaml" \
     --status "$EXP/STATUS.md"
 rc=$?
