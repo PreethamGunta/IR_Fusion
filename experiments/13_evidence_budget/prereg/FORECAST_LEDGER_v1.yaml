@@ -1,0 +1,253 @@
+version: 1
+written_utc: "2026-12-06T00:00:00Z"
+thesis: >-
+  Thermal detection performance under a fixed corruption family is predictable
+  from a per-object spectral evidence budget: an object's detectability is set by
+  its signal-to-noise ratio d' measured against a ring background, and a law
+  fitted on seen operators transfers to held-out operators on the same evidence
+  axis. If it does, degradations can be gated by evidence rather than by operator
+  identity; if it does not, the evidence-budget thesis is falsified.
+
+estimators: |
+  Constants: L_MIN=32, L_MAX=128, FEATHER_SIGMA=1.0, DILATE_PX=3,
+  RING_FACTOR=2.0, EPS_REL=1e-3, LOG_CLIP=(-2.0, 2.5).  All computations are in
+  float64 on the 8-bit image converted to float, with no per-frame
+  normalisation (the estimators are ratios, so an affine gain/offset cancels).
+  window_side(w,h) = clip(next_pow2(2*max(w,h)), 32, 128).
+  Signal: W = LxL window centred on the object; b = median of the ring
+  RING_FACTOR x the object box minus the box dilated by DILATE_PX minus other GT
+  boxes dilated by DILATE_PX; m_f = filled box Gaussian-feathered with
+  FEATHER_SIGMA; s = (W - b) * m_f; sigma_flat = 1.4826*MAD(ring);
+  E_s = sum(s^2) - sum(m_f^2)*sigma_flat^2, floored at 1e-6*sum(s^2);
+  S2 = periodogram(s) rescaled so sum(S2) = E_s.
+  periodogram(x,h) = |FFT(x*h)|^2 / sum(h^2), DC set to 0.
+  Noise: N = mean periodogram of 4 least-squares-plane-removed LxL patches at
+  (+-L,0),(0,+-L) from the box centre, skipping patches that leave the image or
+  overlap any GT box by >10% of patch area; floored at EPS_REL*median.  If no
+  patch is usable, N is white with the ring sigma^2.
+  d_pw^2 = sum(S2/N); d_npw^2 = (sum S2)^2 / sum(S2*N), both excluding DC.
+  d_fast uses the same signal with a separable AR(1) ring PSD:
+  N(fx,fy)=s2*(1-rx^2)/(1-2rx cos2pi fx+rx^2)*(1-ry^2)/(1-2ry cos2pi fy+ry^2).
+  d_ref: background = cv2.inpaint(img, dilated union of ALL GT boxes, 3,
+  TELEA); common random numbers R=4; S = mean_r[corrupt(I)-corrupt(I_bg)]*m_f;
+  N = 0.5*(temporal residual periodogram) + 0.5*(spatial patch PSD).
+
+operating_point:
+  fppi: 0.1
+  per_condition_threshold: true
+  matching: greedy class-agnostic
+  iou: 0.5
+  eval_nms_iou: 0.6
+  conf: 0.001
+  max_det: 100
+
+split:
+  fit: "SEEN x severity 1-5 + clean"
+  heldout_primary: "HELDOUT minus S2_crossover x severity 1-5"
+  fit4_secondary: [O1_defocus, D1_netd, T1_jpeg, S1_lowcontrast]
+
+bins:
+  log10_d_prime: {min: -1.0, max: 1.5, step: 0.25, overflow: true}
+
+family_holm:
+  hypotheses: [H1, H2, H3, H4]
+  alpha: 0.05
+  inconclusive_p: 1.0
+
+h3_metric: >-
+  mPC over the 21 cells HELDOUT-minus-S2 x severity {1,3,5}: mean per-cell AP of
+  the arm divided by the same-cell clean AP, averaged with equal cell weight.
+h3_arms:
+  plain: keep all labels
+  soft: per-box weight w(s)=1-0.6*(s/5)^2 where s is the tile's sampled severity
+  random: ignore the same number of boxes per size tercile as gating would
+  gated: ignore when d'_fast on the corrupted tile is below d*_fast
+h4_metric:
+  excess_ap_drop: "AP(o2o) - AP(o2m+NMS) at severity 4"
+  duplicate_rate: "fraction of GT with >=2 detections at IoU>=0.5 and score>=tau(FPPI 0.1)"
+  families: [D1_netd, D2_stripes]
+d_star_rule: >-
+  d* is the d'_fast at which the E00-fixed 2AFC Pc reaches 0.76, computed on val
+  SEEN conditions before any H3 training; fallback 2.5.
+
+entries:
+  - id: H1a
+    experiment: 13
+    model_set: "e00fix_s0..s2 pooled"
+    quantity: "held-out synthetic dAUC(M2-B2) and dAUC(M2-Learned), hit01"
+    forecast: "+0.03"
+    interval80: [0.00, 0.06]
+    pass_if: "both >= +0.02 and 95% hier-bootstrap CI > 0"
+    kill_if: "either < +0.02 or CI contains 0"
+    p_pass: 0.35
+    p_for_holm: 0.35
+  - id: H1b
+    experiment: "13/C3"
+    model_set: "UNIRI-TID fog/rain objects"
+    quantity: "dAUC(M2-B2) and dAUC(M2-Learned), M2 fitted on UNIRI-clear val"
+    forecast: "+0.02"
+    interval80: [-0.01, 0.05]
+    pass_if: "both >= +0.02 and CI > 0"
+    kill_if: "otherwise; data absent -> INCONCLUSIVE"
+    p_pass: 0.30
+    p_for_holm: 0.30
+  - id: H1
+    experiment: 13
+    model_set: "combined"
+    quantity: "combined H1"
+    forecast: "H1a and H1b agree"
+    interval80: null
+    pass_if: "H1a PASS and H1b PASS; p_for_holm = max of the four one-sided bootstrap p"
+    kill_if: "either half fails"
+    p_pass: 0.25
+    p_for_holm: 0.25
+  - id: H1c
+    experiment: 13
+    model_set: "e00fix pooled"
+    quantity: "2AFC d*_obs on SEEN"
+    forecast: "2.8"
+    interval80: [2.0, 4.0]
+    pass_if: "report; slope_calib in [0.7,1.3] = calibrated"
+    kill_if: "a <= 0 -> fallback d* = 2.5"
+    p_pass: 0.60
+    p_for_holm: null
+  - id: H1d
+    experiment: 13
+    model_set: "e00fix pooled"
+    quantity: "shift share of held-out log-likelihood deficit"
+    forecast: "0.6"
+    interval80: [0.3, 0.9]
+    pass_if: "reported only"
+    kill_if: null
+    p_pass: null
+    p_for_holm: null
+  - id: H2-O1
+    experiment: 13
+    model_set: "E00 clean"
+    quantity: "pi(E00 clean, CS at sigma*)"
+    forecast: "0.15"
+    interval80: [-0.10, 0.40]
+    pass_if: "<= 0.4 (NPW-like)"
+    kill_if: ">= 0.6"
+    p_pass: 0.65
+    p_for_holm: null
+  - id: H2-O2
+    experiment: "13/C3"
+    model_set: "FT-CS"
+    quantity: "pi(FT-CS on CS)"
+    forecast: "0.70"
+    interval80: [0.40, 0.95]
+    pass_if: ">= 0.6"
+    kill_if: "< 0.4"
+    p_pass: 0.60
+    p_for_holm: null
+  - id: H2-O3
+    experiment: "13/C3"
+    model_set: "FT-CS"
+    quantity: "pi(FT-CS on RS) and pi(FT-CS on PF)"
+    forecast: "specific 0.65 / adaptive 0.15"
+    interval80: [0.0, 0.6]
+    pass_if: "both <= 0.4 = specific; both >= 0.6 = adaptive"
+    kill_if: null
+    p_pass: 0.65
+    p_for_holm: null
+  - id: H2
+    experiment: 13
+    model_set: "FT-CS vs FT-0"
+    quantity: "bootstrap P(pi_CS(FT-CS) - pi_CS(FT-0) <= 0)"
+    forecast: "outcome class recorded"
+    interval80: null
+    pass_if: "outcome class recorded either way"
+    kill_if: null
+    p_pass: null
+    p_for_holm: null
+  - id: H3
+    experiment: "13/C2"
+    model_set: "5 seeds"
+    quantity: "held-out mPC contrasts"
+    forecast: "+0.6 pp"
+    interval80: [0.1, 1.1]
+    pass_if: "gated-plain >= +0.5 pp AND all three contrasts mean > 0 with Holm-within-H3 p < 0.05"
+    kill_if: "gated-plain < +0.2 pp, or gated within 0.2 pp of random"
+    p_pass: 0.35
+    p_for_holm: 0.35
+  - id: H3-share
+    experiment: "13/C2"
+    model_set: "gated"
+    quantity: "ignored share of train boxes"
+    forecast: "12%"
+    interval80: [5, 25]
+    pass_if: "3-40%"
+    kill_if: "< 3% (gate cannot matter)"
+    p_pass: 0.75
+    p_for_holm: null
+  - id: H4
+    experiment: "13/C2"
+    model_set: "YOLO26s s0-s2"
+    quantity: "excess AP drop o2o - (o2m+NMS) at severity 4"
+    forecast: "1.2 pp"
+    interval80: [0.3, 2.0]
+    pass_if: ">= 1.0 pp and duplicate-rate ratio (o2o/o2m) >= 3"
+    kill_if: "< 0.5 pp and ratio < 2"
+    p_pass: 0.50
+    p_for_holm: 0.50
+  - id: E-K1
+    experiment: "13/C3"
+    model_set: "KD pair"
+    quantity: "per-object gain peak bin"
+    forecast: "1 <= d' <= 3"
+    interval80: null
+    pass_if: "peak in [1,3] and no gain below d' 0.5"
+    kill_if: "no d' structure (chi2 p > 0.2)"
+    p_pass: 0.45
+    p_for_holm: null
+  - id: E-D5a
+    experiment: "13/C2"
+    model_set: "arm a"
+    quantity: "H_erased(arm a, sev 4) - H_erased(E00, clean)"
+    forecast: "+5 pp"
+    interval80: [2, 10]
+    pass_if: ">= +5 pp"
+    kill_if: "< +3 pp"
+    p_pass: 0.55
+    p_for_holm: null
+  - id: E-D5b
+    experiment: "13/C2"
+    model_set: "arm a/b"
+    quantity: "EF(b) - EF(a) at matched recall, sev 4"
+    forecast: "-0.05"
+    interval80: [-0.12, 0.0]
+    pass_if: "<= -0.03 and CI excludes 0"
+    kill_if: "> -0.03"
+    p_pass: 0.35
+    p_for_holm: null
+  - id: E-C1
+    experiment: "13/C2"
+    model_set: "E00 car"
+    quantity: "ID-C split-half CI correlation at 100k trials"
+    forecast: "0.55"
+    interval80: [0.3, 0.8]
+    pass_if: ">= 0.5"
+    kill_if: "< 0.5"
+    p_pass: 0.55
+    p_for_holm: null
+  - id: E-PD1
+    experiment: "13/C3"
+    model_set: "capacity ratio"
+    quantity: "r = beta_op/beta_clean at sev 4: noise/blur vs P1_agc"
+    forecast: "r_destr 0.6, r_inv 1.0"
+    interval80: null
+    pass_if: "r_destr <= 0.7 and r_inv >= 0.9"
+    kill_if: "n->m gain under noise >= 80% of gain under P1_agc"
+    p_pass: 0.40
+    p_for_holm: null
+  - id: E-X05
+    experiment: 13
+    model_set: "e00fix s0-s2"
+    quantity: "clean-val dAUC(M2 - max(B1,B2))"
+    forecast: "+0.03"
+    interval80: [0.00, 0.06]
+    pass_if: ">= +0.02, CI > 0, deviance explained >= 30%"
+    kill_if: "otherwise (not a kill of H1)"
+    p_pass: 0.40
+    p_for_holm: null
