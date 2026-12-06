@@ -102,8 +102,18 @@ def student_ckpt(name: str) -> Path:
     return p
 
 
+def meta_signature(meta: dict) -> tuple:
+    """Configuration fingerprint for duplicate detection (not just the name)."""
+    arm = meta.get("arm") or {}
+    fams = meta.get("families") or []
+    return (arm.get("id"), meta.get("student"), meta.get("seed"),
+            meta.get("epochs_requested"), meta.get("close_mosaic"),
+            meta.get("lambda_scale"), meta.get("val_protocol"),
+            tuple(fams), meta.get("teacher_sha256"))
+
+
 def duplicate_run(name: str, sig: tuple) -> Path | None:
-    """A completed run with the same (arm, student, seed, epochs) elsewhere?"""
+    """A completed run with the same *configuration* elsewhere?"""
     for ref in paths.RUNS.glob("*/ref_meta.json"):
         if ref.parent.name == name:
             continue
@@ -113,10 +123,7 @@ def duplicate_run(name: str, sig: tuple) -> Path | None:
             d = json.loads(ref.read_text())
         except Exception:
             continue
-        arm = d.get("arm") or {}
-        got = (arm.get("id"), d.get("student"), d.get("seed"),
-               d.get("epochs_requested"))
-        if got == sig:
+        if meta_signature(d) == sig:
             return ref.parent
     return None
 
@@ -189,18 +196,9 @@ def main() -> None:
             done.write_text("completed-checkpoint\n")
             print(f"[train_student] {name}: completed checkpoint (epoch=-1); nothing to do")
             return
-    sig = (arm.id, args.student, args.seed, args.epochs)
-    dup = duplicate_run(name, sig)
-    if dup is not None and not args.allow_duplicate:
-        print(f"[train_student] BLOCKED: a completed run with the same signature "
-              f"already exists: {dup}. Pass --allow-duplicate to run it again.",
-              file=sys.stderr)
-        raise SystemExit(4)
-    run.mkdir(parents=True, exist_ok=True)
-    ledger({"event": "start", "name": name, "signature": list(sig),
-            "git_sha": git_sha(),
-            "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
-
+    run = paths.run_dir(name)
+    done = run / "DONE"
+    last = run / "weights" / "last.pt"
     data = Path(args.data) if args.data else paths.data_yaml("dv_ir")
     rgb_yaml = Path(args.rgb_yaml) if args.rgb_yaml else paths.data_yaml("dv_rgb")
     project = Path(args.project) if args.project else paths.RUNS
@@ -223,11 +221,23 @@ def main() -> None:
                 if args.families else None)
     lrf = prefix_lrf(args.epochs)
 
-    code = code_state()
-    (run / "code_state.json").write_text(json.dumps(code, indent=1) + "\n")
-
     arm_d = arm.as_dict()
     teacher_sha = sha256(teacher) if teacher else None
+    sig = (arm.id, args.student, args.seed, args.epochs, args.close_mosaic,
+           args.lambda_scale, args.val_protocol,
+           tuple(families) if families else tuple(tc.SEEN), teacher_sha)
+    dup = duplicate_run(name, sig)
+    if dup is not None and not args.allow_duplicate:
+        print(f"[train_student] BLOCKED: a completed run with the same "
+              f"configuration already exists: {dup}. Pass --allow-duplicate "
+              f"to run it again.", file=sys.stderr)
+        raise SystemExit(4)
+    run.mkdir(parents=True, exist_ok=True)
+    ledger({"event": "start", "name": name, "signature": list(sig),
+            "git_sha": git_sha(),
+            "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+    code = code_state()
+    (run / "code_state.json").write_text(json.dumps(code, indent=1) + "\n")
     probe_sha = sha256(probe) if probe else None
     _rgb_yaml = str(rgb_yaml)
 
