@@ -260,7 +260,17 @@ def main() -> None:
                      if p.is_file() and "__pycache__" not in p.parts
                      and p.suffix in {".py", ".yaml", ".yml", ".sbatch", ".sh"}]
         bad = []
+        code_prefixes = (
+            "experiments/12_degraded_ir_distill/src/",
+            "experiments/12_degraded_ir_distill/scripts/",
+            "experiments/12_degraded_ir_distill/slurm/",
+            "experiments/12_degraded_ir_distill/tests/",
+        )
         for f in files:
+            # Only code/config/slurm/tests; run metadata (runs/*/args.yaml,
+            # ref_meta.json) legitimately records that node's absolute paths.
+            if not f.startswith(code_prefixes):
+                continue
             if not f.endswith((".py", ".yaml", ".yml", ".sbatch", ".sh")):
                 continue
             text = (REPO / f).read_text(errors="ignore")
