@@ -264,7 +264,7 @@ items:
     prio: 30
     kind: eval
     est_a100_h: 80
-    requires: ["{exp}/results/LOCK_e00_ir.json"]
+    requires: ["{repo}/experiments/12_degraded_ir_distill/src/dirkd/VIEWS_FROZEN"]
     done: "{exp}/results/eval/locked_test_done"
     cmd: ["$PY", "-c", "print('BLOCKED: waits for node-2 hand-offs and their LOCKs'); raise SystemExit(4)"]
 
