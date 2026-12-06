@@ -1,6 +1,6 @@
 # GATE-IR / ThermalChain — node-2 situation report
 
-Snapshot: **2026-12-06T21:06:48Z** · repo `gate_ir_release` · HEAD `fe43124`
+Snapshot: **2026-12-06T21:16:42Z** · repo `gate_ir_release` · HEAD `73272f0`
 
 ## 0. One-paragraph summary
 
