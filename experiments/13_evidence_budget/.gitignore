@@ -1,0 +1,10 @@
+results/
+runs/
+logs/
+cache/
+*.pt
+*.engine
+*.onnx
+__pycache__/
+*.csv.gz
+*.pkl
