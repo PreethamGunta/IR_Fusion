@@ -1,46 +1,110 @@
 ## 09_graph_fusion
-$ /home2/home/preetham_g/.conda/envs/gateir/bin/python -m pytest tests -q
+$ /home2/home/yash_gupta/.conda/envs/gateir/bin/python -m pytest tests -q
 
-..............................................                           [100%]
-=============================== warnings summary ===============================
-../../../.conda/envs/gateir/lib/python3.11/site-packages/anyio/pytest_plugin.py:14
-  /home2/home/preetham_g/.conda/envs/gateir/lib/python3.11/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
-  The CallSpec2 alias will be removed in pytest 10.
-  Update imports to use CallSpec instead.
-  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
-    from _pytest.python import CallSpec2
+.......................F.......s..............                           [100%]
+=================================== FAILURES ===================================
+__________________________ test_close_mosaic_is_noop ___________________________
 
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-46 passed, 1 warning in 24.79s
+    def test_close_mosaic_is_noop():
+        """close_mosaic must not rebuild the IR transforms (pairing guard).
+    
+        Regression: the stock rebuild enabled RandomFlip/HSV on the IR half only,
+        misaligning the pair from epoch 91 on and collapsing the dual-stream runs.
+        """
+        from ultralytics.cfg import get_cfg
+        from gfyolo.paired_dataset import make_paired_dataset
+    
+>       ds = make_paired_dataset("configs/dronevehicle_v2_paired_screening.yaml",
+                                 "configs/dronevehicle_v2_rgb_screening.yaml",
+                                 "train", mode="train", imgsz=640,
+                                 paired_augment=True, paired_rot90=True)
+
+tests/test_fused.py:116: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/gfyolo/paired_dataset.py:157: in make_paired_dataset
+    data = check_det_dataset(data_yaml)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../.conda/envs/gateir/lib/python3.11/site-packages/ultralytics/data/utils.py:570: in check_det_dataset
+    file = Path(check_file(dataset))
+                ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+file = 'configs/dronevehicle_v2_paired_screening.yaml', suffix = ''
+download = True, download_dir = '.', hard = True
+
+    def check_file(file, suffix="", download=True, download_dir=".", hard=True):
+        """Search/download file (if necessary), check suffix (if provided), and return path.
+    
+        Args:
+            file (str): File name or path, URL, platform URI (ul://), or GCS path (gs://).
+            suffix (str | tuple): Acceptable suffix or tuple of suffixes to validate against the file.
+            download (bool): Whether to download the file if it doesn't exist locally.
+            download_dir (str): Directory to download the file to.
+            hard (bool): Whether to raise an error if the file is not found.
+    
+        Returns:
+            (str | list): Path to the file, or an empty list if not found.
+        """
+        file = normalize_platform_uri(file)  # accept Platform web URLs (rewritten to ul://)
+        check_suffix(file, suffix)  # optional
+        file = str(file).strip()  # convert to string and strip spaces
+        file = check_yolov5u_filename(file)  # yolov5n -> yolov5nu
+        if (
+            not file
+            or ("://" not in file and Path(file).exists())  # '://' check required in Windows Python<3.10
+            or file.lower().startswith("grpc://")
+        ):  # file exists or gRPC Triton images
+            return file
+        elif download and file.lower().startswith("ul://"):  # Ultralytics Platform URI
+            url = resolve_platform_uri(file, hard=hard)  # Convert to signed HTTPS URL
+            if url is None:
+                return []  # Not found, soft fail (consistent with file search behavior)
+            # Use URI path for unique directory structure: ul://user/project/model -> user/project/model/filename.pt
+            uri_path = Path(file[5:])  # Remove "ul://"
+            if uri_path.is_absolute() or ".." in uri_path.parts:
+                raise ValueError(f"Unsafe Ultralytics Platform URI path: {file}")
+            local_file = Path(download_dir) / uri_path / url2file(url)
+            # Always re-download NDJSON datasets (cheap, ensures fresh data after updates)
+            if local_file.suffix == ".ndjson":
+                local_file.unlink(missing_ok=True)
+            if local_file.exists():
+                LOGGER.info(f"Found {clean_url(url)} locally at {local_file}")
+            else:
+                local_file.parent.mkdir(parents=True, exist_ok=True)
+                downloads.safe_download(url=url, file=local_file, unzip=False)
+            return str(local_file)
+        elif download and file.lower().startswith(REMOTE_FILE_PREFIXES):  # download
+            if file.startswith("gs://"):
+                file = "https://storage.googleapis.com/" + file[5:]  # convert gs:// to public HTTPS URL
+            url = file  # warning: Pathlib turns :// -> :/
+            file = Path(download_dir) / url2file(file)  # '%2F' to '/', split authentication query strings
+            if file.exists():
+                LOGGER.info(f"Found {clean_url(url)} locally at {file}")  # file already exists
+            else:
+                downloads.safe_download(url=url, file=file, unzip=False)
+            return str(file)
+        else:  # search
+            files = glob.glob(str(ROOT / "**" / file), recursive=True) or glob.glob(str(ROOT.parent / file))  # find file
+            if not files and hard:
+>               raise FileNotFoundError(f"'{file}' does not exist")
+E               FileNotFoundError: 'configs/dronevehicle_v2_paired_screening.yaml' does not exist
+
+../../../.conda/envs/gateir/lib/python3.11/site-packages/ultralytics/utils/checks.py:819: FileNotFoundError
+=========================== short test summary info ============================
+FAILED tests/test_fused.py::test_close_mosaic_is_noop - FileNotFoundError: 'c...
+1 failed, 44 passed, 1 skipped in 4.78s
 
 
 
 ## 10_ir_distillation
-$ /home2/home/preetham_g/.conda/envs/gateir/bin/python -m pytest tests -q
+$ /home2/home/yash_gupta/.conda/envs/gateir/bin/python -m pytest tests -q
 
 ............                                                             [100%]
 =============================== warnings summary ===============================
-../../../.conda/envs/gateir/lib/python3.11/site-packages/anyio/pytest_plugin.py:14
-  /home2/home/preetham_g/.conda/envs/gateir/lib/python3.11/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
-  The CallSpec2 alias will be removed in pytest 10.
-  Update imports to use CallSpec instead.
-  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
-    from _pytest.python import CallSpec2
-
-tests/test_irkd.py::test_student_anchors_match_teacher
-tests/test_irkd.py::test_student_anchors_match_teacher
-  /home2/home/preetham_g/.conda/envs/gateir/lib/python3.11/site-packages/thop/profile.py:12: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
-    if LooseVersion(torch.__version__) < LooseVersion("1.0.0"):
-
-tests/test_irkd.py::test_student_anchors_match_teacher
-tests/test_irkd.py::test_student_anchors_match_teacher
-  /home2/home/preetham_g/.conda/envs/gateir/lib/python3.11/site-packages/thop/profile.py:68: DeprecationWarning: distutils Version classes are deprecated. Use packaging.version instead.
-    if LooseVersion(torch.__version__) >= LooseVersion("1.1.0"):
-
 tests/test_irkd.py::test_three_channel_checkpoint_validates
-  /home2/home/preetham_g/.conda/envs/gateir/lib/python3.11/site-packages/torch/cuda/__init__.py:1174: UserWarning: Can't initialize NVML
+  /home2/home/yash_gupta/.conda/envs/gateir/lib/python3.11/site-packages/torch/cuda/__init__.py:1174: UserWarning: Can't initialize NVML
     raw_cnt = _raw_device_count_nvml()
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-12 passed, 6 warnings in 5.64s
+12 passed, 1 warning in 4.28s
 
