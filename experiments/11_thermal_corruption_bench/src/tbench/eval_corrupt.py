@@ -268,8 +268,17 @@ def main() -> None:
         pf = preds_root / f"{cond}.json"
         sf = preds_root / f"{cond}.score.json"
         if resume_ready(pf, sf):
-            return json.loads(sf.read_text()), json.loads(pf.read_text())
-        if not pf.exists():
+            try:
+                return json.loads(sf.read_text()), json.loads(pf.read_text())
+            except Exception:
+                pass
+        preds = None
+        if pf.exists():
+            try:
+                preds = json.loads(pf.read_text())
+            except Exception:
+                preds = None
+        if preds is None:
             tasks = [(i, str(p), cond, _seed_for_cond(cond, p.stem))
                      for i, p in enumerate(imgs)]
             preds = []
@@ -288,14 +297,16 @@ def main() -> None:
                     ids = [b[0] for b in batch]
                     res = _predict(model, [b[1] for b in batch], args)
                     preds.extend(_export(res, ids))
-            pf.write_text(json.dumps(preds))
-        else:
-            preds = json.loads(pf.read_text())
+            tmp = pf.with_suffix(".tmp")
+            tmp.write_text(json.dumps(preds))
+            os.replace(tmp, pf)
         rec = evaluate(gt, preds, conf=0.001, max_det=100)
         if use300:
             r300 = evaluate(gt, preds, conf=0.001, max_det=300)
             rec["maxdet300"] = {"AP": r300["AP"], "AP50": r300["AP50"]}
-        sf.write_text(json.dumps(rec, indent=1))
+        tmp = sf.with_suffix(".tmp")
+        tmp.write_text(json.dumps(rec, indent=1))
+        os.replace(tmp, sf)
         return rec, preds
 
     per_condition: dict = {}

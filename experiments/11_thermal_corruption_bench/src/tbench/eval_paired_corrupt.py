@@ -119,6 +119,16 @@ def parse_models(specs: list[str]) -> dict[str, tuple[Path, int]]:
     return out
 
 
+def _load_preds(pf: Path):
+    if not pf.exists():
+        return None
+    try:
+        d = json.loads(pf.read_text())
+        return d if isinstance(d, list) else None
+    except Exception:
+        return None
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", choices=["val"], default="val")
@@ -185,41 +195,48 @@ def main() -> None:
                     continue  # RGB is not an input to an IR-only detector
                 ds.ir_cond = ir_cond
                 ds.ims = [None] * len(ds)  # invalidate the IR image cache
-                preds = []
-                t0 = time.time()
-                for c0 in range(0, n, args.batch):
-                    tensors, shapes, ids = [], [], []
-                    for i in range(c0, min(c0 + args.batch, n)):
-                        s = ds[i]
-                        img = s["img"].numpy().copy()
-                        ids.append(i)
-                        shapes.append(tuple(s["ori_shape"]))
-                        if ch == 3:
-                            tensors.append(torch.from_numpy(img[:3]))
-                        else:
-                            img[3:6] = perturb_rgb(img[3:6], rgb_mode)
-                            tensors.append(torch.from_numpy(img))
-                    out = yolo.predict(torch.stack(tensors), imgsz=640,
-                                       conf=0.001, iou=0.6, max_det=100,
-                                       device=args.device, verbose=False)
-                    for i, res, shape in zip(ids, out, shapes):
-                        b = res.boxes
-                        if b is None or len(b) == 0:
-                            continue
-                        xy = unletterbox(b.xyxy.clone(), shape[0], shape[1],
-                                         imgsz=640).cpu().tolist()
-                        for j in range(len(b)):
-                            x1, y1, x2, y2 = xy[j]
-                            preds.append({
-                                "image_id": int(i),
-                                "category_id": int(b.cls[j].item()) + 1,
-                                "bbox": [round(x1, 2), round(y1, 2),
-                                         round(x2 - x1, 2), round(y2 - y1, 2)],
-                                "score": round(float(b.conf[j].item()), 6)})
                 key = f"{ir_cond}__{rgb_mode}"
                 pf = preds_root / name / args.split / f"{key}.json"
                 pf.parent.mkdir(parents=True, exist_ok=True)
-                pf.write_text(json.dumps(preds))
+                preds = _load_preds(pf)
+                t0 = time.time()
+                if preds is None:
+                    preds = []
+                    for c0 in range(0, n, args.batch):
+                        tensors, shapes, ids = [], [], []
+                        for i in range(c0, min(c0 + args.batch, n)):
+                            s = ds[i]
+                            img = s["img"].numpy().copy()
+                            ids.append(i)
+                            shapes.append(tuple(s["ori_shape"]))
+                            if ch == 3:
+                                tensors.append(torch.from_numpy(img[:3]))
+                            else:
+                                img[3:6] = perturb_rgb(img[3:6], rgb_mode)
+                                tensors.append(torch.from_numpy(img))
+                        out = yolo.predict(torch.stack(tensors), imgsz=640,
+                                           conf=0.001, iou=0.6, max_det=100,
+                                           device=args.device, verbose=False)
+                        for i, res, shape in zip(ids, out, shapes):
+                            b = res.boxes
+                            if b is None or len(b) == 0:
+                                continue
+                            xy = unletterbox(b.xyxy.clone(), shape[0], shape[1],
+                                             imgsz=640).cpu().tolist()
+                            for j in range(len(b)):
+                                x1, y1, x2, y2 = xy[j]
+                                preds.append({
+                                    "image_id": int(i),
+                                    "category_id": int(b.cls[j].item()) + 1,
+                                    "bbox": [round(x1, 2), round(y1, 2),
+                                             round(x2 - x1, 2), round(y2 - y1, 2)],
+                                    "score": round(float(b.conf[j].item()), 6)})
+                    tmp = pf.with_suffix(".tmp")
+                    tmp.write_text(json.dumps(preds))
+                    os.replace(tmp, pf)
+                else:
+                    print(f"[paired] resume {name} {key} ({len(preds)} preds)",
+                          flush=True)
                 rec = evaluate(gt, preds, conf=0.001, max_det=100)
                 rec["role"] = "control" if ir_cond == "clean" else "robustness"
                 rec["wall_s"] = round(time.time() - t0, 1)

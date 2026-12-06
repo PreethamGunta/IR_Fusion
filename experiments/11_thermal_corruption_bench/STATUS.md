@@ -34,6 +34,8 @@ GPU fields must be re-confirmed **inside** the first allocation
 | Finished before the crash | `e00fix_s0/s1/s2` all 100 epochs + DONE (wall 2.768 / 2.743 / 2.774 h), timing, characterisation, API freeze, all P3 gates |
 | Fix | `controls/dual_ir_dataset.py` now resolves `09/src` itself; `train_control.py` also adds it; a one-time 1-epoch dual-IR smoke PASSED |
 | Relaunch | tmux `nqa` → `salloc` 24 h → each queue item via `srun`; monitor `tmux attach -t nqa` |
+| Current job | **10968** (resumed `P4_dualir_full` at 21:46Z after the quota incident) |
+| Quota | **212G / 220G** (8G free); caches freed, old logs gzipped, atomic writes + per-cell resume added |
 
 Do not start a second chain while `squeue -u $USER -h -n nqa` is non-empty.
 Stop only with `logs/chain/PAUSE`; never `scancel` an allocation.
@@ -77,16 +79,19 @@ measured. The runner rewrites this table after every item.
 | P7_yolo26s_ir_s1 | 6 | done | 5 |  |  | {exp}/runs/yolo26s_ir_s1 |
 | P7_yolo26s_ir_s2 | 6 | done | 5 |  |  | {exp}/runs/yolo26s_ir_s2 |
 | P4_e00_val_full | 7 | done | 1.5 |  |  |  |
-| P4_e10_val_full | 7 | ready | 1.5 |  | 0.0 |  |
-| P4_e14_val_full | 7 | ready | 1.5 |  |  |  |
-| P4_e30_val_full | 7 | ready | 1.5 |  |  |  |
-| P4_g0_gate | 7 | ready | 0.1 |  |  |  |
-| P4_dualir_val_full | 8 | ready | 1.5 |  |  |  |
+| P4_g0_gate | 7 | done | 0.1 |  |  |  |
+| P4_dualir_full | 8 | ready | 3 |  | 1.21 |  |
 | P4_e00fix_s0_val_full | 8 | ready | 1.5 |  |  |  |
 | P4_e00fix_s1_val_full | 8 | ready | 1.5 |  |  |  |
 | P4_e00fix_s2_val_full | 8 | ready | 1.5 |  |  |  |
 | P4_paired_core | 8 | ready | 3 |  |  |  |
+| P4_paired_full | 8 | ready | 6 |  |  |  |
+| P5_yolo12m_val_full | 8 | ready | 1.5 |  |  |  |
+| P7_yolo26s_s0_val_full | 8 | ready | 1.5 |  |  |  |
+| P7_yolo26s_s1_val_full | 8 | ready | 1.5 |  |  |  |
+| P7_yolo26s_s2_val_full | 8 | ready | 1.5 |  |  |  |
 | P2_s2_leakage | 9 | ready | 1 |  |  |  |
+| P4_paired_summary | 9 | blocked | 0.1 |  |  |  |
 | P6_regret_rgbdrop | 9 | ready | 2 |  |  |  |
 | P9_similarity | 9 | ready | 4 |  |  |  |
 | P9_spectral | 9 | ready | 6 |  |  |  |
@@ -185,25 +190,31 @@ evaluations are still pending; no Ultralytics-validator number is reported.
 4. **INT8 corrupted calibration.** Clean calibration is implemented; the
    corrupted-set ablation needs a custom TensorRT calibrator and is not silently
    substituted. Ask before adding it.
-5. **Incident 2026-12-06.** The evaluation loop hit `MAX_LINKS=60` because
+5. **Quota incident 2026-12-06 (21:41Z).** The home quota hit 220G/220G;
+   `P4_dualir_full` died on `write_text` with `OSError: [Errno 122]`. Freed
+   npm/conda-pkg/torch/HF/mamba/VS Code caches (8G headroom), gzipped the old
+   chain log, added atomic prediction writes and per-cell resume. Job 10968
+   resumed the completed paired cells. A `QUOTA_LOW` guard stops the loop below
+   5G free instead of crashing.
+6. **Incident 2026-12-06 (08:58Z).** The evaluation loop hit `MAX_LINKS=60` because
    `P4_e10/e14/e30_val_full` fed 3-channel IR to the 6-channel `GFYOLO` models
    (error: input 0 channels), and `salloc_chain.sh` reset the crash counter on
    every allocation. Fixed by routing fused models through
    `eval_paired_corrupt` (`--ir-protocol full`) and removing the unconditional
    counter reset. G0 was computed independently and PASSED.
-6. **Incident 2026-12-05.** The old chain stopped because `gfdata` was not on
+7. **Incident 2026-12-05.** The old chain stopped because `gfdata` was not on
    `sys.path` before the dual-IR import. Fixed in `dual_ir_dataset.py` and
    `train_control.py`; a 1-epoch dual-IR smoke passed. The already-finished
    s0/s1/s2 runs, their evals, the seed spread and the s0 handoff are marked
    done, so the queue will not repeat them.
-7. **Legacy test cwd.** `test_close_mosaic_is_noop` failed only because pytest
+8. **Legacy test cwd.** `test_close_mosaic_is_noop` failed only because pytest
    ran from the repo root while the test uses relative `configs/...` paths. It
    is not a model regression; the queue now runs the 09 and 10 suites from their
    own directories with `PYTHONPATH=src`.
-8. **Stray smoke artifacts.** `experiments/09_graph_fusion/experiments/11_...`
+9. **Stray smoke artifacts.** `experiments/09_graph_fusion/experiments/11_...`
    (88 MB) was created by the relative-path smoke bug. It is untracked and not
    used. Ask before deleting.
-9. **Jetson latency** is not available; C4 numbers will be RTX 6000 Ada unless
+10. **Jetson latency** is not available; C4 numbers will be RTX 6000 Ada unless
    the user provides access.
 
 ## 7. Hand-off log (`$HANDOFF/node1/`)
