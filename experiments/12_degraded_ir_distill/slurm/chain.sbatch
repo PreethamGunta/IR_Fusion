@@ -20,9 +20,22 @@ source "$EXP/logs/node.env"                      # REPO PY DV_ROOT PIN_NODE HAND
 CHAIN_DIR="$EXP/logs/chain"; mkdir -p "$CHAIN_DIR"
 LINK="${CHAIN_LINK:-0}"; MAX_LINKS="${MAX_LINKS:-80}"
 export CHAIN_DIR SLURM_JOB_ID
-export JOB_END_EPOCH=${JOB_END_EPOCH:-$(( $(date +%s) + 24*3600 - 120 ))}
+if [[ "${DIRKD_JOB_END_FROM_ALLOC:-}" == "1" ]]; then
+  :  # the in-allocation wrapper derived JOB_END_EPOCH from the salloc EndTime
+else
+  export JOB_END_EPOCH=$(( $(date +%s) + 24*3600 - 120 ))
+fi
+if (( JOB_END_EPOCH <= $(date +%s) + 300 )); then
+  echo "[chain] FATAL: JOB_END_EPOCH=$JOB_END_EPOCH is not >5 min in the future;" \
+       "refusing to start (stale inherited value?)" >&2
+  exit 4
+fi
 echo "=== link $LINK job $SLURM_JOB_ID host $(hostname -s) restart ${SLURM_RESTART_COUNT:-0} $(date -Is) ==="
-nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
+if ! nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; then
+  echo "[chain] GPU/NVML unavailable (driver/library mismatch?); refusing to" \
+       "start and exiting 4 so the chain does not spin" >&2
+  exit 4
+fi
 
 if [[ "$(hostname -s)" != "$PIN_NODE" ]]; then
   echo "wrong node (expected $PIN_NODE): refusing to resume runs here"; exit 5; fi
@@ -31,6 +44,9 @@ resubmit() {
   local m="$CHAIN_DIR/successor_of_${SLURM_JOB_ID}"
   [[ -f "$m" || -f "$CHAIN_DIR/ALL_DONE" || -f "$CHAIN_DIR/PAUSE" ]] && return 0
   (( LINK + 1 >= MAX_LINKS )) && { echo "MAX_LINKS reached"; return 0; }
+  # Never let a successor inherit this link's (soon stale) time budget; it must
+  # compute its own 24 h window.  This was the successor-storm bug on 2025-12-05.
+  unset JOB_END_EPOCH DIRKD_JOB_END_FROM_ALLOC
   local jid; jid=$(sbatch --parsable --nodelist="$PIN_NODE" --dependency=afterany:"$SLURM_JOB_ID" \
       --export=ALL,CHAIN_LINK=$((LINK+1)) "$EXP/slurm/chain.sbatch") || return 1
   echo "$jid" > "$m"; echo "[chain] successor $jid (afterany:$SLURM_JOB_ID)"

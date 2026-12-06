@@ -33,6 +33,7 @@ fi
 END_EPOCH=$(date -d "$END" +%s)
 export SLURM_SUBMIT_DIR="$REPO"
 export JOB_END_EPOCH=$(( END_EPOCH - 120 ))
+export DIRKD_JOB_END_FROM_ALLOC=1
 export CHAIN_LINK=0
 echo "[alloc] step ${SLURM_STEP_ID:-?} of job $SLURM_JOB_ID ends $END; " \
      "JOB_END_EPOCH=$JOB_END_EPOCH"
