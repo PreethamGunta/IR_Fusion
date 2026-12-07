@@ -19,7 +19,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-EXP = Path(__file__).resolve().parents[2]
+EXP = Path(__file__).resolve().parents[1]
 REPO = EXP.parents[1]
 EXP09 = REPO / "experiments" / "09_graph_fusion"
 for p in (str(EXP / "src"), str(EXP09 / "src")):
