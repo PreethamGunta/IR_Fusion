@@ -1,3 +1,4 @@
 # Queues read by the n1 chain at start (one repo-relative path per line).
 experiments/11_thermal_corruption_bench/slurm/queue_n1.yaml
 experiments/13_evidence_budget/slurm/queue_n1_13.yaml
+experiments/13_evidence_budget/slurm/queue_n1_13b.yaml

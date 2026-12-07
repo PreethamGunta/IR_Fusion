@@ -21,9 +21,10 @@ import yaml
 EXP13 = Path(__file__).resolve().parents[1]
 REPO = EXP13.parents[1]
 
-EXTERNAL_MARKERS = ("$SHARE", "/refs/", "LOCKED_v1.json", "params_lock_approved",
-                    "tensorrt", "models/pretrained/", "/data/", "d_star.json",
-                    "USE_")
+EXTERNAL_MARKERS = ("$SHARE", "$HANDOFF", "/refs/", "LOCKED_v1.json",
+                    "params_lock_approved", "tensorrt", "models/pretrained/",
+                    "/data/", "d_star.json", "USE_", "/results/preds/",
+                    "/H3/PASS", "/H3/EXTEND", "/X15/GO")
 
 
 def read_node_env(path):
