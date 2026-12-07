@@ -265,6 +265,12 @@ def main():
             if p.exists():
                 (stage / "exp13" / "logs").mkdir(parents=True, exist_ok=True)
                 shutil.copy2(p, stage / "exp13" / "logs" / f)
+        # keep the X02 DONE marker + two sample d' tables, not the 117 MB bulk
+        x02 = stage / "exp13" / "results" / "X02"
+        if x02.exists():
+            tbls = sorted(x02.glob("dprime_val_fam_*.csv.gz"))
+            for p in tbls[2:]:
+                p.unlink()
     if exp14_src.exists():
         for sub in ("src", "scripts", "tests", "prereg"):
             s = exp14_src / sub
