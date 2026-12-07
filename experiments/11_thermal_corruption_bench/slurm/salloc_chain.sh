@@ -13,6 +13,7 @@ export JOB_END_EPOCH=$(( $(date +%s) + 24*3600 - 180 ))
 export TC_SRUN_JOBID="${SLURM_JOB_ID:?must be run under salloc}"
 
 echo "=== salloc job $SLURM_JOB_ID link ${CHAIN_LINK:-0} host $(hostname -s) $(date -Is) ==="
+scontrol show job "$SLURM_JOB_ID" > "$CHAIN_DIR/allocation_${SLURM_JOB_ID}.txt" 2>&1 || true
 "$PY" -c "import torch; print(torch.cuda.get_device_name(0), torch.cuda.get_device_properties(0).total_memory//2**20, 'MiB')"
 if [[ "$(hostname -s)" != "$PIN_NODE" ]]; then
   echo "wrong node (expected $PIN_NODE)"; exit 5

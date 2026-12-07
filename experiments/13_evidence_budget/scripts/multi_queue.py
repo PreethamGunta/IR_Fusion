@@ -21,9 +21,10 @@ import yaml
 EXP13 = Path(__file__).resolve().parents[1]
 REPO = EXP13.parents[1]
 
-EXTERNAL_MARKERS = ("$SHARE", "/refs/", "LOCKED_v1.json", "params_lock_approved",
-                    "tensorrt", "models/pretrained/", "/data/", "d_star.json",
-                    "USE_")
+EXTERNAL_MARKERS = ("$SHARE", "$HANDOFF", "/refs/", "LOCKED_v1.json",
+                    "params_lock_approved", "tensorrt", "models/pretrained/",
+                    "/data/", "d_star.json", "USE_", "/results/preds/",
+                    "/H3/PASS", "/H3/EXTEND", "/X15/GO")
 
 
 def read_node_env(path):
@@ -318,7 +319,19 @@ class Runner:
             ready = [it for it in self.items if self.status_of(it) == "ready"]
             if not ready:
                 self.write_status()
-                return 0 if self.all_done() else 4
+                if self.all_done():
+                    return 0
+                rem = self._remaining()
+                if rem == float("inf"):
+                    return 4  # no allocation time bound (tests/CI): legacy exit-4
+                if rem <= 0:
+                    return 3  # time guard reached: hand off to next allocation
+                # rule 1: keep the allocation alive and poll for new inputs
+                sleep_s = min(float(self.args.blocked_poll_s), rem)
+                print(f"[mq] 0 ready; poll {sleep_s:.0f}s (rem {rem:.0f}s)",
+                      flush=True)
+                time.sleep(sleep_s)
+                continue
             rem = self._remaining()
             chosen = None
             for it in ready:
@@ -422,6 +435,7 @@ def main() -> int:
     ap.add_argument("--blocked-retry-h", type=float, default=12.0)
     ap.add_argument("--max-fail", type=int, default=2)
     ap.add_argument("--fast3-s", type=float, default=90.0)
+    ap.add_argument("--blocked-poll-s", type=float, default=900.0)
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--dry-run", action="store_true")
     g.add_argument("--runnable-count", action="store_true")

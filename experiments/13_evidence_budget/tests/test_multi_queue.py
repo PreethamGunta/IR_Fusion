@@ -139,6 +139,20 @@ def test_fast_exit3_blocks_slow_returns(tmp_path):
     assert r2.returncode == 3
 
 
+def test_blocked_polls_then_exit3_in_alloc(tmp_path):
+    # Rule 1: inside an allocation (finite JOB_END_EPOCH) a fully-blocked queue
+    # polls for new inputs instead of exiting 4, then hands off with 3 at the
+    # time guard.
+    import time
+    q = tmp_path / "q.yaml"
+    _queue(q, [_item(tmp_path, "wait", 1, _py("pass"),
+                     requires=[str(tmp_path / "input_missing.json")])])
+    end = int(time.time()) + 2
+    r = _run(tmp_path, "n1", [q], extra=["--blocked-poll-s", "0.1"],
+             env={"JOB_END_EPOCH": str(end)})
+    assert r.returncode == 3, (r.returncode, r.stderr)
+
+
 def test_all_done_and_runnable_count(tmp_path):
     d = tmp_path / "x.done"
     d.write_text("x")

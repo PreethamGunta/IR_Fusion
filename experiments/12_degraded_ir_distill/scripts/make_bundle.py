@@ -515,6 +515,55 @@ def main() -> None:
         (node2 / "env" / "sinfo.txt").write_text(
             run(["sinfo", "-n", "ub", "-o", "%N %T %C %G %E"]))
 
+        # ---- live cross-node snapshot (both allocations, current state) ----
+        EXP11 = REPO / "experiments" / "11_thermal_corruption_bench"
+        cur = tmp / "thermalchain_current"
+        (cur / "node1" / "runs_meta").mkdir(parents=True, exist_ok=True)
+        (cur / "node2").mkdir(parents=True, exist_ok=True)
+        for f in ("STATUS.md", "slurm/queue_n1.yaml"):
+            if (EXP11 / f).exists():
+                (cur / "node1" / Path(f).name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(EXP11 / f, cur / "node1" / Path(f).name)
+        for sub in ("reports", "results/gates", "prereg", "params"):
+            src = EXP11 / sub
+            if src.is_dir():
+                dst = cur / "node1" / sub
+                dst.mkdir(parents=True, exist_ok=True)
+                for f in src.glob("*"):
+                    if f.is_file() and f.suffix in {".md", ".json", ".yaml"}:
+                        shutil.copy2(f, dst / f.name)
+        for f in ("queue_state.json", "crashes", "ALL_DONE"):
+            if (EXP11 / "logs" / "chain" / f).exists():
+                shutil.copy2(EXP11 / "logs" / "chain" / f,
+                             cur / "node1" / f"chain_{f}")
+        for run_name in ("dualir_e14_s0", "e00fix_s0", "e00fix_s1", "e00fix_s2",
+                         "yolo12m_ir_s0", "e14_rgbdrop_s0", "yolo26s_ir_s0",
+                         "yolo26s_ir_s1", "yolo26s_ir_s2"):
+            src = EXP11 / "runs" / run_name
+            if not src.is_dir():
+                continue
+            dst = cur / "node1" / "runs_meta" / run_name
+            dst.mkdir(parents=True, exist_ok=True)
+            for f in ("DONE", "args.yaml", "ref_meta.json", "results.csv"):
+                if (src / f).exists():
+                    shutil.copy2(src / f, dst / f)
+        for f in (EXP11 / "results" / "eval").glob("*.json"):
+            shutil.copy2(f, cur / "node1" / ("eval_" + f.name))
+        for f in ("STATUS.md", "logs/timing.json", "logs/tests.txt",
+                  "logs/chain/queue_state.json"):
+            if (EXP / f).exists():
+                shutil.copy2(EXP / f, cur / "node2" / Path(f).name)
+        cur_report = EXP / "reports" / "CURRENT_BOTH_NODES_2026-12-06.md"
+        if cur_report.exists():
+            shutil.copy2(cur_report, cur / "CURRENT_BOTH_NODES.md")
+            shutil.copy2(cur_report, tmp / "CURRENT_BOTH_NODES.md")
+        (cur / "node1" / "jobs.txt").write_text(
+            run(["squeue", "-u", "preetham_g", "-o",
+                 "%.10i %.12j %.2t %.10M %.20R"]))
+        (cur / "node2" / "jobs.txt").write_text(
+            run(["squeue", "-u", "yash_gupta", "-o",
+                 "%.10i %.12j %.2t %.10M %.20R"]))
+
         # top-level index
         top = tmp / "README_BUNDLE.md"
         top.write_text(
@@ -522,7 +571,10 @@ def main() -> None:
             "* `thermalchain_node1/` — benchmark, harness, controls, stats "
             "(original node-1 bundle, unchanged).\n"
             "* `thermalchain_node2/` — degraded-IR distillation pipeline, "
-            "screens, probe/MC, queue and artifacts.\n\n"
+            "screens, probe/MC, queue and artifacts.\n"
+            "* `thermalchain_current/` — **live snapshot of both allocations**: "
+            "node-1 gates/reports/queue/run metadata, node-2 STATUS/timing/tests, "
+            "and `CURRENT_BOTH_NODES.md` (read this first for the joint state).\n\n"
             "Read first: `thermalchain_node2/SITUATION_REPORT.md`, then "
             "`thermalchain_node2/docs/STATUS.md` and "
             "`thermalchain_node1/BUNDLE_REPORT.md`. Machine-readable numbers: "

@@ -1,0 +1,3 @@
+# overrides_n2.yaml — experiment 14 (node 2). p12_infranet is already optional
+# in 12's YAML; listed here too so the runner honours it.
+optional: [p12_infranet]

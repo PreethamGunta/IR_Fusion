@@ -19,8 +19,17 @@ while :; do
   [[ -f "$CHAIN_DIR/ALL_DONE" ]] && { echo "[loop] ALL_DONE present"; break; }
   [[ -f "$CHAIN_DIR/BLOCKED" ]] && { echo "[loop] BLOCKED present"; break; }
   [[ -f "$CHAIN_DIR/CRASHED" ]] && { echo "[loop] CRASHED present"; break; }
+  [[ -f "$CHAIN_DIR/QUOTA_LOW" ]] && { echo "[loop] QUOTA_LOW present"; break; }
   (( LINK >= MAX_LINKS )) && { echo "[loop] MAX_LINKS=$MAX_LINKS reached"; break; }
 
+  if command -v quota >/dev/null 2>&1; then
+    used=$(quota -s 2>/dev/null | awk '$1 ~ /^[0-9]+G$/ {print $1; exit}' | tr -d G)
+    lim=$(quota -s 2>/dev/null | awk '$1 ~ /^[0-9]+G$/ {print $3; exit}' | tr -d G)
+    if [[ -n "$used" && -n "$lim" ]] && (( lim - used < 5 )); then
+      echo "[loop] quota low (${used}G used / ${lim}G limit); stopping"
+      touch "$CHAIN_DIR/QUOTA_LOW"; break
+    fi
+  fi
   echo "=== salloc link $LINK $(date -Is) ==="
   rm -f "$CHAIN_DIR/salloc_rc"
   salloc --partition=gpu --gres=gpu:1 --cpus-per-task=16 --mem=64G \
