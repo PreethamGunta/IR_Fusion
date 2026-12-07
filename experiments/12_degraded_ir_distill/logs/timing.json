@@ -19,5 +19,10 @@
    8,
    9
   ]
- }
+ },
+ "t_kd_s": 194.74699999999999,
+ "t_kd_over_reference": 0.9016064814814814,
+ "t_kd_run": "smoke_c_e2",
+ "t_kd_reference_s": 216.0,
+ "t_kd_updated": "2026-12-07T00:07:24Z"
 }
