@@ -7,20 +7,10 @@ items:
   requires: []
   done: '{exp}/logs/tests13b_done'
   cmd:
-  - $PY
-  - -m
-  - pytest
-  - '{exp}/tests'
-  - -q
-  - '>'
-  - '{exp}/logs/tests13b.log'
-  - 2>&1
-  - '||'
-  - exit
-  - '4'
-  - ;
-  - touch
-  - '{exp}/logs/tests13b_done'
+  - bash
+  - -lc
+  - cd {repo} && $PY -m pytest {exp}/tests -q > {exp}/logs/tests13b.log 2>&1 || exit
+    4; touch {exp}/logs/tests13b_done
 - id: x00_share_dstar
   prio: 3.76
   kind: cpu

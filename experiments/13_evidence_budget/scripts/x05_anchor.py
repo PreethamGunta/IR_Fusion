@@ -13,7 +13,7 @@ EXP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(EXP / "src"))
 
 from ebudget import baselines, ledger, paths, stats, verdict  # noqa: E402
-from ebudget.outcomes import evaluate, hits_table, r0_check  # noqa: E402
+from ebudget.outcomes import hits_table, r0_check  # noqa: E402
 from ebudget.table import concat_tables  # noqa: E402
 
 REF_AP = 0.58757

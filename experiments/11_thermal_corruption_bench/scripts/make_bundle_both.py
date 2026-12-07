@@ -250,6 +250,32 @@ def main():
         shutil.copy2(src, dst)
         copied += 1
 
+    # --- exp-13 / exp-14 artifacts (C2; untracked results included) ------
+    exp13_src = REPO / "experiments" / "13_evidence_budget"
+    exp14_src = REPO / "experiments" / "14_evidence_gated_labels"
+    big = shutil.ignore_patterns("*.pkl", "*.pt", "*.bin", "__pycache__", "*.pyc")
+    if exp13_src.exists():
+        for sub in ("results", "prereg", "reports"):
+            s = exp13_src / sub
+            if s.exists():
+                shutil.copytree(s, stage / "exp13" / sub, ignore=big,
+                                dirs_exist_ok=True)
+        for f in ("STATUS_N1.md", "tests13b.log", "status.json"):
+            p = exp13_src / "logs" / f
+            if p.exists():
+                (stage / "exp13" / "logs").mkdir(parents=True, exist_ok=True)
+                shutil.copy2(p, stage / "exp13" / "logs" / f)
+    if exp14_src.exists():
+        for sub in ("src", "scripts", "tests", "prereg"):
+            s = exp14_src / sub
+            if s.exists():
+                shutil.copytree(s, stage / "exp14" / sub, ignore=big,
+                                dirs_exist_ok=True)
+        for f in ("README.md", "NOTES.md", "UPSTREAM_PIN.json", "C2_DONE"):
+            p = exp14_src / f
+            if p.exists():
+                shutil.copy2(p, stage / "exp14" / f)
+
     # --- tables ----------------------------------------------------------
     n1e = n1_eval_rows()
     n1p = n1_paired_rows()
@@ -585,10 +611,14 @@ exists outside the nqb outputs, and any post-export results JSONs.
 {n1_report}
 """
     (stage / "BUNDLE_REPORT_BOTH.md").write_text(report)
+    _ff = REPO / "docs" / "FAILURES_AND_FIXES_2026-12-07.md"
+    if _ff.exists():
+        (stage / "FAILURES_AND_FIXES.md").write_text(_ff.read_text())
     (stage / "README_FIRST.md").write_text(
         "# Read me first\n\n"
         f"Combined ThermalChain bundle, snapshot {STAMP}.\n\n"
         "Start with `BUNDLE_REPORT_BOTH.md` (dense both-node summary).\n"
+        "Current failures + fixes (2026-12-07): `FAILURES_AND_FIXES.md`.\n"
         "Node-1 detail: `node1/BUNDLE_REPORT.md`.\n"
         "Node-2 tracked artifacts: `node2/experiments/12_degraded_ir_distill/`.\n"
         "Machine-readable tables: `tables/`.\n"

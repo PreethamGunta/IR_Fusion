@@ -25,9 +25,7 @@ def main() -> int:
     items.append(_item(
         "x00_tests13b", 0.55, "cpu", 0.05, [],
         "{exp}/logs/tests13b_done",
-        ["$PY", "-m", "pytest", "{exp}/tests", "-q",
-         ">", "{exp}/logs/tests13b.log", "2>&1", "||", "exit", "4",
-         ";", "touch", "{exp}/logs/tests13b_done"]))
+        ["bash", "-lc", "cd {repo} && $PY -m pytest {exp}/tests -q > {exp}/logs/tests13b.log 2>&1 || exit 4; touch {exp}/logs/tests13b_done"]))
     items.append(_item(
         "x00_share_dstar", 3.76, "cpu", 0.01,
         ["{exp}/prereg/d_star.json.sha256"],

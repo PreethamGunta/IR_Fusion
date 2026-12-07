@@ -179,7 +179,8 @@ def main() -> int:
                 f"[{v['ci95'][0]:+.4f}, {v['ci95'][1]:+.4f}] | {v['p_le0']:.3f} |\n"
                 for k, v in metrics.items() if k.startswith("dAUC"))
     verdict.write_verdict(f"H1_synth_{args.set}", decision, observed, thresholds,
-                          models, len(set(seed)), EXP / "results",
+                          models, len(set(seed)),
+                          EXP / "results" / f"H1_synth_{args.set}",
                           table_md=table_md)
     print(f"[h1_heldout] {args.set}: {decision} dAUC(M2-B2)={d_b2['mean']:+.4f} "
           f"dAUC(M2-Learned)={d_ln['mean']:+.4f} fit4={d4:+.4f}")
