@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import hashlib
 import json
+import re
 import math
 import shutil
 import subprocess
@@ -24,6 +26,8 @@ from pathlib import Path
 EXP11 = Path(__file__).resolve().parents[1]
 REPO = EXP11.parents[1]
 EXP12 = REPO / "experiments" / "12_degraded_ir_distill"
+_exports = sorted(EXP12.glob("export_node2_*"))
+N2_EXPORT = _exports[-1] if _exports else None
 SCRIPTS = EXP11 / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import make_bundle as mb  # noqa: E402
@@ -94,22 +98,26 @@ def n1_paired_rows():
 
 def n2_eval_rows():
     rows = []
-    for p in sorted((EXP12 / "results" / "eval").glob("*_val_sev135.json")):
-        d = load(p)
-        if not d:
-            continue
-        clean = d.get("clean") or {}
-        rows.append({
-            "file": str(p.relative_to(REPO)), "run": d.get("run"),
-            "split": d.get("split"), "protocol": d.get("protocol"),
-            "clean_AP": clean.get("AP"), "mPC": d.get("mPC"),
-            "mPC_L13": d.get("mPC_L13"), "mPC_L45": d.get("mPC_L45"),
-            "rPC": d.get("rPC"),
-            "mPC_heldout": d.get("mPC_heldout"),
-            "mPC_heldout_primary_excl_S2": d.get("mPC_heldout_primary_excl_S2"),
-            "n_images": d.get("n_images"),
-            "n_predictions": clean.get("n_predictions"),
-        })
+    seen = set()
+    roots = [r for r in (N2_EXPORT, EXP12) if r is not None]
+    for root in roots:
+        for p in sorted((root / "results" / "eval").glob("*_val_sev135.json")):
+            d = load(p)
+            if not d or d.get("run") in seen:
+                continue
+            seen.add(d.get("run"))
+            clean = d.get("clean") or {}
+            rows.append({
+                "file": str(p.relative_to(REPO)), "run": d.get("run"),
+                "split": d.get("split"), "protocol": d.get("protocol"),
+                "clean_AP": clean.get("AP"), "mPC": d.get("mPC"),
+                "mPC_L13": d.get("mPC_L13"), "mPC_L45": d.get("mPC_L45"),
+                "rPC": d.get("rPC"),
+                "mPC_heldout": d.get("mPC_heldout"),
+                "mPC_heldout_primary_excl_S2": d.get("mPC_heldout_primary_excl_S2"),
+                "n_images": d.get("n_images"),
+                "n_predictions": clean.get("n_predictions"),
+            })
     return rows
 
 
@@ -146,28 +154,33 @@ def n2_contrasts():
 
 def n2_runs():
     rows = []
-    for p in sorted((EXP12 / "runs").glob("*/ref_meta.json")):
-        d = load(p)
-        if not d:
-            continue
-        run = p.parent.name
-        csvp = p.parent / "results.csv"
-        last = None
-        if csvp.exists():
-            try:
-                rr = list(csv.DictReader(open(csvp)))
-                last = rr[-1].get("epoch") if rr else None
-            except Exception:
-                pass
-        rows.append({"run": run, "mode": d.get("mode"), "fuse": d.get("fuse"),
-                     "seed": d.get("seed"), "epochs": d.get("epochs_requested"),
-                     "wall_h": d.get("wall_h"), "last_epoch": last,
-                     "done": (p.parent / "DONE").exists()})
+    seen = set()
+    roots = [r for r in (N2_EXPORT, EXP12) if r is not None]
+    for root in roots:
+        for p in sorted((root / "runs").glob("*/ref_meta.json")):
+            d = load(p)
+            if not d or p.parent.name in seen:
+                continue
+            seen.add(p.parent.name)
+            run = p.parent.name
+            csvp = p.parent / "results.csv"
+            last = None
+            if csvp.exists():
+                try:
+                    rr = list(csv.DictReader(open(csvp)))
+                    last = rr[-1].get("epoch") if rr else None
+                except Exception:
+                    pass
+            rows.append({"run": run, "mode": d.get("mode"), "fuse": d.get("fuse"),
+                         "seed": d.get("seed"), "epochs": d.get("epochs_requested"),
+                         "wall_h": d.get("wall_h"), "last_epoch": last,
+                         "done": (p.parent / "DONE").exists()})
     return rows
 
 
 def n2_queue():
-    txt = (EXP12 / "STATUS.md").read_text()
+    status_path = (N2_EXPORT / "STATUS.md") if N2_EXPORT and (N2_EXPORT / "STATUS.md").exists() else (EXP12 / "STATUS.md")
+    txt = status_path.read_text()
     rows = []
     for line in txt.splitlines():
         if not line.startswith("| ") or line.startswith("| id ") or line.startswith("|---"):
@@ -178,6 +191,30 @@ def n2_queue():
                          "est_a100_h": parts[3] if len(parts) > 3 else "",
                          "done": parts[5] if len(parts) > 5 else ""})
     return rows
+
+
+def n2_chain_summary():
+    root = N2_EXPORT or EXP12
+    logs = sorted((root / "logs" / "slurm").glob("nqb_*.out.gz"))
+    c = {"n_logs": len(logs), "exit3": 0, "time_guard": 0, "successors": 0,
+         "max_links": 0, "last_log": None, "crashes": None, "queue_state": None}
+    for p in logs:
+        try:
+            t = gzip.decompress(p.read_bytes()).decode(errors="ignore")
+        except Exception:
+            continue
+        c["exit3"] += t.count("runner exit 3")
+        c["time_guard"] += t.count("time guard:")
+        c["successors"] += t.count("[chain] successor")
+        c["max_links"] += t.count("MAX_LINKS")
+        c["last_log"] = p.name
+    cp = root / "logs" / "chain" / "crashes"
+    if cp.exists():
+        c["crashes"] = cp.read_text().strip()
+    qp = root / "logs" / "chain" / "queue_state.json"
+    if qp.exists():
+        c["queue_state"] = load(qp)
+    return c
 
 
 def main():
@@ -220,6 +257,7 @@ def main():
     n2c = n2_contrasts()
     n2r = n2_runs()
     n2q = n2_queue()
+    n2chain = n2_chain_summary()
     write_csv(tables / "node1_evals.csv", n1e,
               ["file", "run", "split", "protocol", "clean_AP", "mPC", "mPC_L13",
                "mPC_L45", "rPC", "mPC_heldout", "mPC_heldout_primary_excl_S2",
@@ -241,6 +279,7 @@ def main():
     for r in n2q:
         counts[r["status"]] = counts.get(r["status"], 0) + 1
     (stage / "tables" / "node2_queue_counts.json").write_text(json.dumps(counts, indent=1))
+    (stage / "tables" / "node2_chain_summary.json").write_text(json.dumps(n2chain, indent=1))
 
     # --- dense both-node report ------------------------------------------
     def sr(v):
@@ -261,6 +300,11 @@ def main():
         [[r["run"], sr(r["clean_AP"]), sr(r["mPC"]), sr(r["mPC_L13"]),
           sr(r["mPC_L45"]), sr(r["rPC"]), sr(r["mPC_heldout_primary_excl_S2"])]
          for r in n2e])
+    n2chain_tbl = mb.md_table(
+        ["nqb logs", "exit 3", "time-guard lines", "successor lines", "MAX_LINKS", "crashes", "current queue item"],
+        [[n2chain["n_logs"], n2chain["exit3"], n2chain["time_guard"],
+          n2chain["successors"], n2chain["max_links"], n2chain["crashes"],
+          (n2chain.get("queue_state") or {}).get("id", "")]])
     n2c_tbl = mb.md_table(
         ["contrast", "metric", "per-seed pp", "mean pp", "n"],
         [[r["contrast"], r["metric"], r["per_seed_pp"], f"{r['mean_pp']:+.3f}",
@@ -360,6 +404,16 @@ one table. All paired numbers are val-only and single-seed.
   denial 0.88% → drop label-noise topic.
 - Status table: **{counts.get('done',0)} done / {counts.get('pending',0)} pending
   / {counts.get('blocked',0)} blocked**.
+
+### Why node 2 is idle (export evidence)
+
+{n2chain_tbl}
+
+The `nqb` links each reported `time guard: -0.04 h left`, exited 3 and
+resubmitted, until `MAX_LINKS`. This is the historical expired
+`JOB_END_EPOCH` successor storm, not a GPU failure; the current code unsets
+the window on resubmit. Node 2 needs a **fresh salloc** restart, not a
+checkpoint fix.
 
 ### Node-2 eval artifacts
 
@@ -467,19 +521,17 @@ bash experiments/12_degraded_ir_distill/scripts/run_chain_in_alloc.sh
 The node-2 watchdog described in the chat can top up `nqb`; it must not touch
 10965 (gone) or call `scancel`. Restart `gt_ident2` with `--close-mosaic 0`.
 
-## 8. Missing node-2 local artifacts (request)
+## 8. Node-2 export received
 
-Because `/home2/home/yash_gupta/btp_ir` is `750`, I cannot read:
+The node-2 export (`export_node2_20261207T1606Z`, 2.5 MB, 246 files) has been
+pulled and is included under `node2/`. It contains the nqb logs, queue state,
+STATUS, metrics, run/ref metadata and manifests. It does **not** contain a full
+`salloc_chain.log` because node 2's chain writes Slurm `nqb_*.out` logs instead;
+all of those are included (gzipped). Raw predictions and weights are excluded
+by design.
 
-- `experiments/12_degraded_ir_distill/logs/chain/` (full `salloc_chain.log`,
-  `ALL_DONE`, `PAUSE`, `CRASHED`, `QUOTA_LOW`, `successor_of_*`, queue state)
-- untracked `results/` JSONs (newer than the tracked sev135 files)
-- `runs/*/DONE`, `ref_meta.json`, `results.csv` for newer arms
-- actual `STATUS.md` if newer than the tracked copy
-
-Please provide a zip of those (no weights), or paste `squeue`, the chain log
-tail and `STATUS.md`. Then I can replace this bundle with the complete node-2
-half.
+Still optional if you want a second pass: a current `salloc_chain.log` if one
+exists outside the nqb outputs, and any post-export results JSONs.
 
 ## 9. Caveats
 
