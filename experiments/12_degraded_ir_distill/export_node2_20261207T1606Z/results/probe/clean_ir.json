@@ -1,0 +1,64 @@
+{
+ "teacher_kind": "clean_ir",
+ "teacher_ckpt": "experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt",
+ "teacher_sha256": "a5645f73fc95b67a94268e00bf7680f3541dcdb60ef9ff46ea371bb29f493850",
+ "ref_ckpt": "/home2/home/yash_gupta/btp_ir/experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt",
+ "ref_sha256": "a5645f73fc95b67a94268e00bf7680f3541dcdb60ef9ff46ea371bb29f493850",
+ "views": "cc",
+ "passes": 3,
+ "batch": 16,
+ "r2": {
+  "P3": {
+   "in_fold": 0.7205471992492676,
+   "out_of_fold": 0.7202879190444946
+  },
+  "P4": {
+   "in_fold": 0.6900824308395386,
+   "out_of_fold": 0.6893870830535889
+  },
+  "P5": {
+   "in_fold": 0.38614916801452637,
+   "out_of_fold": 0.4030086398124695
+  }
+ },
+ "leak_flag": false,
+ "max_gap": 0.000695347785949707,
+ "params_sha": "1886c5881471ce1901aecd34ec14bd2730209dca2974b8378c644c03f273508e",
+ "tcorrupt": {
+  "source": "tcorrupt/real",
+  "api_version": "1.0",
+  "api_frozen": true,
+  "params_sha": "1886c5881471ce1901aecd34ec14bd2730209dca2974b8378c644c03f273508e",
+  "split_sha": "d888392d89419eff09b95630fcd39ef747387c64fcea1794df89dc795e0d6619",
+  "is_stub": false,
+  "seen": [
+   "S1_lowcontrast",
+   "O1_defocus",
+   "O3_biasfield",
+   "D1_netd",
+   "D2_stripes",
+   "P1_agc",
+   "T1_jpeg"
+  ],
+  "heldout": [
+   "S2_crossover",
+   "A1_fog",
+   "G1_altitude",
+   "O2_inertia",
+   "D3_pixelfpn",
+   "D4_defects",
+   "P2_hotsource",
+   "T2_h264"
+  ]
+ },
+ "fold_seed": 7,
+ "fold_rule": "seed_for(7,'fold',stem)%5",
+ "probe_seed": 999,
+ "v_l": [
+  0.10198903828859329,
+  0.3616687059402466,
+  0.5511455535888672
+ ],
+ "wall_s": 621.6,
+ "finished_utc": "2026-12-05T10:51:37Z"
+}

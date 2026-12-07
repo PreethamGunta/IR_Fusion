@@ -1,0 +1,2024 @@
+items:
+- id: p0a_day0
+  prio: 1000
+  kind: setup
+  est_a100_h: 0.5
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  done: experiments/12_degraded_ir_distill/logs/day0_done
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/day0_timing.py"'
+  rundir: ''
+  optional: false
+- id: p0b_smoke
+  prio: 990
+  kind: setup
+  est_a100_h: 0.6
+  requires:
+  - experiments/12_degraded_ir_distill/logs/day0_done
+  done: experiments/12_degraded_ir_distill/logs/smoke_done
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm gt --seed 0 --epochs 2 --name smoke_gt_e2
+    && "$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 0 --epochs 2 --name smoke_b_e2 &&
+    touch "experiments/12_degraded_ir_distill/logs/smoke_done"'
+  rundir: ''
+  optional: false
+- id: p0c_smoke_c
+  prio: 989
+  kind: setup
+  est_a100_h: 0.7
+  requires:
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  done: experiments/12_degraded_ir_distill/logs/smoke_c_done
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm c --seed 0 --epochs 2 --name smoke_c_e2
+    && touch "experiments/12_degraded_ir_distill/logs/smoke_c_done"'
+  rundir: ''
+  optional: false
+- id: p0d_kd_timing
+  prio: 988
+  kind: cpu
+  est_a100_h: 0.2
+  requires:
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
+  done: experiments/12_degraded_ir_distill/logs/kd_timing_done
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/record_kd_timing.py" --run smoke_c_e2 && touch "experiments/12_degraded_ir_distill/logs/kd_timing_done"'
+  rundir: ''
+  optional: false
+- id: p0e_deps
+  prio: 987
+  kind: cpu
+  est_a100_h: 0.1
+  requires:
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/logs/deps_done
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/check_env.py" && touch "experiments/12_degraded_ir_distill/logs/deps_done"'
+  rundir: ''
+  optional: false
+- id: p0f_legacy_tests
+  prio: 986
+  kind: cpu
+  est_a100_h: 0.1
+  requires:
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/logs/legacy_tests_done
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/day0_timing.py" --tests-only && touch "experiments/12_degraded_ir_distill/logs/legacy_tests_done"'
+  rundir: ''
+  optional: false
+- id: p1_pilot_A
+  prio: 980
+  kind: eval
+  est_a100_h: 5.0
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  done: experiments/12_degraded_ir_distill/results/pilot_A.json
+  cmd: PYTHONPATH="experiments/12_degraded_ir_distill/src" "$PY" -m dirkd.pilot_a --teacher-ckpt "experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt"
+    --data "experiments/12_degraded_ir_distill/configs/dv_ir.yaml" --rgb-yaml "experiments/12_degraded_ir_distill/configs/dv_rgb.yaml"
+    --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json" --out "experiments/12_degraded_ir_distill/results/pilot_A.json"
+  rundir: experiments/12_degraded_ir_distill/results
+  optional: false
+- id: p4_pilot_E1
+  prio: 970
+  kind: cpu
+  est_a100_h: 0.2
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  done: experiments/12_degraded_ir_distill/results/pilot_E1_label_streams.json
+  cmd: PYTHONPATH="experiments/12_degraded_ir_distill/src" "$PY" -m dirkd.label_streams --root "$DV_ROOT" --split train --out
+    "experiments/12_degraded_ir_distill/results/pilot_E1_label_streams.json"
+  rundir: ''
+  optional: false
+- id: p3_views
+  prio: 940
+  kind: cpu
+  est_a100_h: 0.6
+  requires:
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/logs/views_tests.txt
+  cmd: '"$PY" -m pytest "experiments/12_degraded_ir_distill/tests" -q > "experiments/12_degraded_ir_distill/logs/views_tests.txt"
+    2>&1'
+  rundir: ''
+  optional: false
+- id: p2_gt_ident
+  prio: 960
+  kind: train
+  est_a100_h: 0.8
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/gt_ident2_yolo12s_s0_e10/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm gt --seed 0 --epochs 10 --name gt_ident2_yolo12s_s0_e10
+    --val-protocol clean --close-mosaic 0'
+  rundir: ''
+  optional: false
+- id: train_gt_yolo12s_s0_e100
+  prio: 900
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/gt_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm gt --seed 0 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/gt_yolo12s_s0_e100
+  optional: false
+- id: eval_gt_yolo12s_s0_e100_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/gt_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/gt_yolo12s_s0_e100_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/gt_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/gt_yolo12s_s0_e100_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/gt_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_A2b_yolo12s_s0_e100
+  prio: 890
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
+  done: experiments/12_degraded_ir_distill/runs/A2b_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm A2b --seed 0 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/A2b_yolo12s_s0_e100
+  optional: false
+- id: eval_A2b_yolo12s_s0_e100_sev135
+  prio: 889
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/A2b_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/A2b_yolo12s_s0_e100_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/A2b_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/A2b_yolo12s_s0_e100_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/A2b_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_A2c_yolo12s_s0_e100
+  prio: 885
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
+  done: experiments/12_degraded_ir_distill/runs/A2c_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm A2c --seed 0 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/A2c_yolo12s_s0_e100
+  optional: false
+- id: eval_A2c_yolo12s_s0_e100_sev135
+  prio: 884
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/A2c_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/A2c_yolo12s_s0_e100_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/A2c_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/A2c_yolo12s_s0_e100_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/A2c_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_A2d_yolo12s_s0_e100
+  prio: 880
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/A2d_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm A2d --seed 0 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/A2d_yolo12s_s0_e100
+  optional: false
+- id: eval_A2d_yolo12s_s0_e100_sev135
+  prio: 879
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/A2d_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/A2d_yolo12s_s0_e100_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/A2d_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/A2d_yolo12s_s0_e100_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/A2d_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: p2_a2_choice
+  prio: 860
+  kind: cpu
+  est_a100_h: 0.2
+  requires:
+  - experiments/12_degraded_ir_distill/results/eval/A2b_yolo12s_s0_e100_val_sev135.json
+  - experiments/12_degraded_ir_distill/results/eval/A2c_yolo12s_s0_e100_val_sev135.json
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/results/gates/A2_choice.json
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/decide_a2.py" --out "experiments/12_degraded_ir_distill/results/gates/A2_choice.json"'
+  rundir: ''
+  optional: false
+- id: p2_a2_extra
+  prio: 850
+  kind: train
+  est_a100_h: 13.4
+  requires:
+  - experiments/12_degraded_ir_distill/results/gates/A2_choice.json
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/logs/a2_extra_done
+  cmd: ARM=$("$PY" -c "import json;print(json.load(open('experiments/12_degraded_ir_distill/results/gates/A2_choice.json'))['arm'])")
+    && "$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm "$ARM" --seed 1 --epochs 100 && "$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py"
+    --arm "$ARM" --seed 2 --epochs 100 && touch "experiments/12_degraded_ir_distill/logs/a2_extra_done"
+  rundir: ''
+  optional: false
+- id: p2_gt_extra
+  prio: 845
+  kind: train
+  est_a100_h: 13.4
+  requires:
+  - experiments/12_degraded_ir_distill/runs/gt_yolo12s_s0_e100/DONE
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/logs/gt_extra_done
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm gt --seed 1 --epochs 100 && "$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py"
+    --arm gt --seed 2 --epochs 100 && touch "experiments/12_degraded_ir_distill/logs/gt_extra_done"'
+  rundir: ''
+  optional: false
+- id: train_a_yolo12s_s0_e60
+  prio: 930
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 0 --epochs 60 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e60
+  optional: false
+- id: eval_a_yolo12s_s0_e60_sev135
+  prio: 929
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo12s_s0_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_b_yolo12s_s0_e60
+  prio: 929
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 0 --epochs 60 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60
+  optional: false
+- id: eval_b_yolo12s_s0_e60_sev135
+  prio: 928
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/b_yolo12s_s0_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_c_yolo12s_s0_e60
+  prio: 928
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
+  done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm c --seed 0 --epochs 60 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e60
+  optional: false
+- id: eval_c_yolo12s_s0_e60_sev135
+  prio: 927
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s0_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s0_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/c_yolo12s_s0_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: p6_fit_probe
+  prio: 920
+  kind: probe
+  est_a100_h: 6.0
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60/DONE
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
+  done: experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/fit_probe.py" --teacher-kind clean_ir --teacher-ckpt "experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt"
+    --data "experiments/12_degraded_ir_distill/configs/dv_ir.yaml" --rgb-yaml "experiments/12_degraded_ir_distill/configs/dv_rgb.yaml"
+    --passes 3 --out "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: ''
+  optional: false
+- id: p6_mc_variance
+  prio: 910
+  kind: mc
+  est_a100_h: 1.0
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  done: experiments/12_degraded_ir_distill/results/mc_variance.json
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/mc_variance.py" --probe "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"
+    --out "experiments/12_degraded_ir_distill/results/mc_variance.json"'
+  rundir: ''
+  optional: false
+- id: train_cp_yolo12s_s0_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - $HANDOFF/node1/dual_ir_e14/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 0 --epochs 60 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e60
+  optional: false
+- id: eval_cp_yolo12s_s0_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s0_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s0_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/cp_yolo12s_s0_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_e_yolo12s_s0_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm e --seed 0 --epochs 60 --student yolo12s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e60
+  optional: false
+- id: eval_e_yolo12s_s0_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s0_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s0_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/e_yolo12s_s0_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_a_yolo12s_s1_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 1 --epochs 60 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e60
+  optional: false
+- id: eval_a_yolo12s_s1_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo12s_s1_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_b_yolo12s_s1_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 1 --epochs 60 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60
+  optional: false
+- id: eval_b_yolo12s_s1_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s1_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s1_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/b_yolo12s_s1_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_c_yolo12s_s1_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
+  done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm c --seed 1 --epochs 60 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e60
+  optional: false
+- id: eval_c_yolo12s_s1_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s1_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s1_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/c_yolo12s_s1_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_cp_yolo12s_s1_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - $HANDOFF/node1/dual_ir_e14/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 1 --epochs 60 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e60
+  optional: false
+- id: eval_cp_yolo12s_s1_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s1_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s1_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/cp_yolo12s_s1_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_e_yolo12s_s1_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm e --seed 1 --epochs 60 --student yolo12s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e60
+  optional: false
+- id: eval_e_yolo12s_s1_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s1_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s1_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/e_yolo12s_s1_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_f2_yolo12s_s0_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e60/DONE
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm f2 --seed 0 --epochs 60 --student yolo12s
+    --teacher-ckpt "experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e60/weights/best.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e60
+  optional: false
+- id: eval_f2_yolo12s_s0_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s0_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s0_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/f2_yolo12s_s0_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_placebo_yolo12s_s0_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s0_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm placebo --seed 0 --epochs 60 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s0_e60
+  optional: false
+- id: eval_placebo_yolo12s_s0_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s0_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/placebo_yolo12s_s0_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s0_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/placebo_yolo12s_s0_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/placebo_yolo12s_s0_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_placebo_yolo12s_s1_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s1_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm placebo --seed 1 --epochs 60 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s1_e60
+  optional: false
+- id: eval_placebo_yolo12s_s1_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s1_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/placebo_yolo12s_s1_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/placebo_yolo12s_s1_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/placebo_yolo12s_s1_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/placebo_yolo12s_s1_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_born_again_yolo12s_s0_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60/DONE
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s0_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm born_again --seed 0 --epochs 60 --student
+    yolo12s --teacher-ckpt "experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60/weights/best.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s0_e60
+  optional: false
+- id: eval_born_again_yolo12s_s0_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s0_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s0_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s0_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s0_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/born_again_yolo12s_s0_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_born_again_yolo12s_s1_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60/DONE
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s1_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm born_again --seed 1 --epochs 60 --student
+    yolo12s --teacher-ckpt "experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e60/weights/best.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s1_e60
+  optional: false
+- id: eval_born_again_yolo12s_s1_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s1_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s1_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s1_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s1_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/born_again_yolo12s_s1_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_born_again_yolo12s_s2_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100/DONE
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s2_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm born_again --seed 2 --epochs 60 --student
+    yolo12s --teacher-ckpt "experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100/weights/best.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s2_e60
+  optional: false
+- id: eval_born_again_yolo12s_s2_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s2_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s2_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/born_again_yolo12s_s2_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/born_again_yolo12s_s2_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/born_again_yolo12s_s2_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_u_eccv_yolo12s_s0_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s0_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm u_eccv --seed 0 --epochs 60 --student yolo12s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s0_e60
+  optional: false
+- id: eval_u_eccv_yolo12s_s0_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s0_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s0_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s0_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s0_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/u_eccv_yolo12s_s0_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_u_eccv_yolo12s_s1_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s1_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm u_eccv --seed 1 --epochs 60 --student yolo12s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s1_e60
+  optional: false
+- id: eval_u_eccv_yolo12s_s1_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s1_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s1_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s1_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s1_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/u_eccv_yolo12s_s1_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_u_eccv_yolo12s_s2_e60
+  prio: 900
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s2_e60/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm u_eccv --seed 2 --epochs 60 --student yolo12s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s2_e60
+  optional: false
+- id: eval_u_eccv_yolo12s_s2_e60_sev135
+  prio: 899
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s2_e60/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s2_e60_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/u_eccv_yolo12s_s2_e60/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/u_eccv_yolo12s_s2_e60_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/u_eccv_yolo12s_s2_e60/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_b_yolo12s_s0_e60_lams0p5
+  prio: 895
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams0p5/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 0 --epochs 60 --student yolo12s
+    --lambda-scale 0.5'
+  rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams0p5
+  optional: false
+- id: eval_b_yolo12s_s0_e60_lams0p5_sev135
+  prio: 894
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams0p5/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_lams0p5_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams0p5/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_lams0p5_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/b_yolo12s_s0_e60_lams0p5/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_b_yolo12s_s0_e60_lams2p0
+  prio: 895
+  kind: train
+  est_a100_h: 4.0
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams2p0/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 0 --epochs 60 --student yolo12s
+    --lambda-scale 2.0'
+  rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams2p0
+  optional: false
+- id: eval_b_yolo12s_s0_e60_lams2p0_sev135
+  prio: 894
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams2p0/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_lams2p0_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e60_lams2p0/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e60_lams2p0_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/b_yolo12s_s0_e60_lams2p0/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_a_yolo12s_s0_e150
+  prio: 893
+  kind: train
+  est_a100_h: 10.05
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e150/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 0 --epochs 150 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e150
+  optional: false
+- id: eval_a_yolo12s_s0_e150_sev135
+  prio: 892
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e150/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e150_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e150/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e150_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo12s_s0_e150/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_a_yolo12s_s1_e150
+  prio: 891
+  kind: train
+  est_a100_h: 10.05
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e150/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 1 --epochs 150 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e150
+  optional: false
+- id: eval_a_yolo12s_s1_e150_sev135
+  prio: 890
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e150/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e150_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e150/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e150_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo12s_s1_e150/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_a_yolo12s_s0_e200
+  prio: 889
+  kind: train
+  est_a100_h: 13.4
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 0 --epochs 200 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200
+  optional: false
+- id: eval_a_yolo12s_s0_e200_sev135
+  prio: 888
+  kind: eval
+  est_a100_h: 0.45
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e200_val_sev135.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e200/weights/best.pt"
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e200_val_sev135.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo12s_s0_e200/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_a_yolo12s_s0_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 0 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e100
+  optional: false
+- id: eval_a_yolo12s_s0_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s0_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_a_yolo12s_s1_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 1 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e100
+  optional: false
+- id: eval_a_yolo12s_s1_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s1_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo12s_s1_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_a_yolo12s_s2_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s2_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 2 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s2_e100
+  optional: false
+- id: eval_a_yolo12s_s2_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s2_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s2_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo12s_s2_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s2_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo12s_s2_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_a_yolo12s_s3_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s3_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 3 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s3_e100
+  optional: false
+- id: eval_a_yolo12s_s3_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s3_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s3_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo12s_s3_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s3_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo12s_s3_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_a_yolo12s_s4_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo12s_s4_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 4 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo12s_s4_e100
+  optional: false
+- id: eval_a_yolo12s_s4_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s4_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s4_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo12s_s4_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo12s_s4_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo12s_s4_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_b_yolo12s_s0_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 0 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e100
+  optional: false
+- id: eval_b_yolo12s_s0_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/b_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s0_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/b_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_b_yolo12s_s1_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 1 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e100
+  optional: false
+- id: eval_b_yolo12s_s1_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s1_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/b_yolo12s_s1_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s1_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/b_yolo12s_s1_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_b_yolo12s_s2_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 2 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100
+  optional: false
+- id: eval_b_yolo12s_s2_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s2_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/b_yolo12s_s2_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s2_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/b_yolo12s_s2_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_b_yolo12s_s3_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s3_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 3 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s3_e100
+  optional: false
+- id: eval_b_yolo12s_s3_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s3_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s3_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/b_yolo12s_s3_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s3_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/b_yolo12s_s3_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_b_yolo12s_s4_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/b_yolo12s_s4_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 4 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/b_yolo12s_s4_e100
+  optional: false
+- id: eval_b_yolo12s_s4_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo12s_s4_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s4_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/b_yolo12s_s4_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/b_yolo12s_s4_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/b_yolo12s_s4_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_e_yolo12s_s0_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm e --seed 0 --epochs 100 --student yolo12s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e100
+  optional: false
+- id: eval_e_yolo12s_s0_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s0_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/e_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s0_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/e_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_e_yolo12s_s1_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm e --seed 1 --epochs 100 --student yolo12s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e100
+  optional: false
+- id: eval_e_yolo12s_s1_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s1_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/e_yolo12s_s1_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s1_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/e_yolo12s_s1_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_e_yolo12s_s2_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s2_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm e --seed 2 --epochs 100 --student yolo12s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s2_e100
+  optional: false
+- id: eval_e_yolo12s_s2_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/e_yolo12s_s2_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s2_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/e_yolo12s_s2_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s2_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/e_yolo12s_s2_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_e_yolo12s_s3_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s3_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm e --seed 3 --epochs 100 --student yolo12s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s3_e100
+  optional: false
+- id: eval_e_yolo12s_s3_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/e_yolo12s_s3_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s3_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/e_yolo12s_s3_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s3_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/e_yolo12s_s3_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_e_yolo12s_s4_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/e_yolo12s_s4_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm e --seed 4 --epochs 100 --student yolo12s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/e_yolo12s_s4_e100
+  optional: false
+- id: eval_e_yolo12s_s4_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/e_yolo12s_s4_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s4_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/e_yolo12s_s4_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/e_yolo12s_s4_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/e_yolo12s_s4_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_c_yolo12s_s0_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
+  done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm c --seed 0 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e100
+  optional: false
+- id: eval_c_yolo12s_s0_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s0_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/c_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s0_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/c_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_c_yolo12s_s1_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
+  done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm c --seed 1 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e100
+  optional: false
+- id: eval_c_yolo12s_s1_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s1_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/c_yolo12s_s1_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s1_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/c_yolo12s_s1_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_c_yolo12s_s2_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - experiments/12_degraded_ir_distill/configs/dv_rgb.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
+  done: experiments/12_degraded_ir_distill/runs/c_yolo12s_s2_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm c --seed 2 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/c_yolo12s_s2_e100
+  optional: false
+- id: eval_c_yolo12s_s2_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/c_yolo12s_s2_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s2_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/c_yolo12s_s2_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/c_yolo12s_s2_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/c_yolo12s_s2_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_cp_yolo12s_s0_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - $HANDOFF/node1/dual_ir_e14/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 0 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e100
+  optional: false
+- id: eval_cp_yolo12s_s0_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s0_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/cp_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s0_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/cp_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_cp_yolo12s_s1_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - $HANDOFF/node1/dual_ir_e14/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 1 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e100
+  optional: false
+- id: eval_cp_yolo12s_s1_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s1_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/cp_yolo12s_s1_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s1_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/cp_yolo12s_s1_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_cp_yolo12s_s2_e100
+  prio: 700
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - $HANDOFF/node1/dual_ir_e14/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s2_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm cp --seed 2 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/cp_yolo12s_s2_e100
+  optional: false
+- id: eval_cp_yolo12s_s2_e100_full
+  prio: 699
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/cp_yolo12s_s2_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s2_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/cp_yolo12s_s2_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/cp_yolo12s_s2_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/cp_yolo12s_s2_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: p9_f1_teacher
+  prio: 650
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/f1_teacher_yolo12m_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 0 --epochs 100 --student yolo12m
+    --name f1_teacher_yolo12m_s0_e100'
+  rundir: ''
+  optional: false
+- id: train_f1_yolo12s_s0_e100
+  prio: 640
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/runs/f1_teacher_yolo12m_s0_e100/DONE
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/f1_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm f1 --seed 0 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/f1_yolo12s_s0_e100
+  optional: false
+- id: eval_f1_yolo12s_s0_e100_full
+  prio: 639
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/f1_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/f1_yolo12s_s0_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/f1_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/f1_yolo12s_s0_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/f1_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_f1_yolo12s_s1_e100
+  prio: 640
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/runs/f1_teacher_yolo12m_s0_e100/DONE
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/f1_yolo12s_s1_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm f1 --seed 1 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/f1_yolo12s_s1_e100
+  optional: false
+- id: eval_f1_yolo12s_s1_e100_full
+  prio: 639
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/f1_yolo12s_s1_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/f1_yolo12s_s1_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/f1_yolo12s_s1_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/f1_yolo12s_s1_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/f1_yolo12s_s1_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_f2_yolo12s_s0_e100
+  prio: 630
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s0_e100/DONE
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm f2 --seed 0 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e100
+  optional: false
+- id: eval_f2_yolo12s_s0_e100_full
+  prio: 629
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s0_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/f2_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s0_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/f2_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_f2_yolo12s_s1_e100
+  prio: 630
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s1_e100/DONE
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s1_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm f2 --seed 1 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s1_e100
+  optional: false
+- id: eval_f2_yolo12s_s1_e100_full
+  prio: 629
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/f2_yolo12s_s1_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s1_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/f2_yolo12s_s1_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s1_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/f2_yolo12s_s1_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_f2_yolo12s_s2_e100
+  prio: 630
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s2_e100/DONE
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s2_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm f2 --seed 2 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s2_e100
+  optional: false
+- id: eval_f2_yolo12s_s2_e100_full
+  prio: 629
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/f2_yolo12s_s2_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s2_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/f2_yolo12s_s2_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s2_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/f2_yolo12s_s2_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_f2_yolo12s_s3_e100
+  prio: 630
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s3_e100/DONE
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s3_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm f2 --seed 3 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s3_e100
+  optional: false
+- id: eval_f2_yolo12s_s3_e100_full
+  prio: 629
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/f2_yolo12s_s3_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s3_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/f2_yolo12s_s3_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s3_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/f2_yolo12s_s3_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_f2_yolo12s_s4_e100
+  prio: 630
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo12s_s4_e100/DONE
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s4_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm f2 --seed 4 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/f2_yolo12s_s4_e100
+  optional: false
+- id: eval_f2_yolo12s_s4_e100_full
+  prio: 629
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/f2_yolo12s_s4_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s4_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/f2_yolo12s_s4_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/f2_yolo12s_s4_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/f2_yolo12s_s4_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_d_yolo12s_s0_e100
+  prio: 600
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  - experiments/12_degraded_ir_distill/logs/smoke_c_done
+  done: experiments/12_degraded_ir_distill/runs/d_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm d --seed 0 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/d_yolo12s_s0_e100
+  optional: false
+- id: eval_d_yolo12s_s0_e100_full
+  prio: 599
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/d_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/d_yolo12s_s0_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/d_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/d_yolo12s_s0_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/d_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_g_yolo12s_s0_e100
+  prio: 590
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/g_yolo12s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm g --seed 0 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/g_yolo12s_s0_e100
+  optional: false
+- id: eval_g_yolo12s_s0_e100_full
+  prio: 589
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/g_yolo12s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/g_yolo12s_s0_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/g_yolo12s_s0_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/g_yolo12s_s0_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/g_yolo12s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_g_yolo12s_s1_e100
+  prio: 590
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/g_yolo12s_s1_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm g --seed 1 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/g_yolo12s_s1_e100
+  optional: false
+- id: eval_g_yolo12s_s1_e100_full
+  prio: 589
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/g_yolo12s_s1_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/g_yolo12s_s1_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/g_yolo12s_s1_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/g_yolo12s_s1_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/g_yolo12s_s1_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_g_yolo12s_s2_e100
+  prio: 590
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/g_yolo12s_s2_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm g --seed 2 --epochs 100 --student yolo12s'
+  rundir: experiments/12_degraded_ir_distill/runs/g_yolo12s_s2_e100
+  optional: false
+- id: eval_g_yolo12s_s2_e100_full
+  prio: 589
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/g_yolo12s_s2_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/g_yolo12s_s2_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/g_yolo12s_s2_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/g_yolo12s_s2_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/g_yolo12s_s2_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_a_yolo26s_s0_e100
+  prio: 550
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo26s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 0 --epochs 100 --student yolo26s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo26s_s0_e100
+  optional: false
+- id: eval_a_yolo26s_s0_e100_full
+  prio: 549
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo26s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo26s_s0_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo26s_s0_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo26s_s0_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo26s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_a_yolo26s_s1_e100
+  prio: 550
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo26s_s1_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 1 --epochs 100 --student yolo26s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo26s_s1_e100
+  optional: false
+- id: eval_a_yolo26s_s1_e100_full
+  prio: 549
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo26s_s1_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo26s_s1_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo26s_s1_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo26s_s1_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo26s_s1_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_a_yolo26s_s2_e100
+  prio: 550
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/configs/dv_ir.yaml
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/a_yolo26s_s2_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm a --seed 2 --epochs 100 --student yolo26s'
+  rundir: experiments/12_degraded_ir_distill/runs/a_yolo26s_s2_e100
+  optional: false
+- id: eval_a_yolo26s_s2_e100_full
+  prio: 549
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/a_yolo26s_s2_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/a_yolo26s_s2_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/a_yolo26s_s2_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/a_yolo26s_s2_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/a_yolo26s_s2_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_b_yolo26s_s0_e100
+  prio: 550
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/b_yolo26s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 0 --epochs 100 --student yolo26s'
+  rundir: experiments/12_degraded_ir_distill/runs/b_yolo26s_s0_e100
+  optional: false
+- id: eval_b_yolo26s_s0_e100_full
+  prio: 549
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo26s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/b_yolo26s_s0_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/b_yolo26s_s0_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/b_yolo26s_s0_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/b_yolo26s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_b_yolo26s_s1_e100
+  prio: 550
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/b_yolo26s_s1_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 1 --epochs 100 --student yolo26s'
+  rundir: experiments/12_degraded_ir_distill/runs/b_yolo26s_s1_e100
+  optional: false
+- id: eval_b_yolo26s_s1_e100_full
+  prio: 549
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo26s_s1_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/b_yolo26s_s1_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/b_yolo26s_s1_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/b_yolo26s_s1_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/b_yolo26s_s1_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_b_yolo26s_s2_e100
+  prio: 550
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/refs/e00_ir/weights/best.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/b_yolo26s_s2_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm b --seed 2 --epochs 100 --student yolo26s'
+  rundir: experiments/12_degraded_ir_distill/runs/b_yolo26s_s2_e100
+  optional: false
+- id: eval_b_yolo26s_s2_e100_full
+  prio: 549
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/b_yolo26s_s2_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/b_yolo26s_s2_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/b_yolo26s_s2_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/b_yolo26s_s2_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/b_yolo26s_s2_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_e_yolo26s_s0_e100
+  prio: 550
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/e_yolo26s_s0_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm e --seed 0 --epochs 100 --student yolo26s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/e_yolo26s_s0_e100
+  optional: false
+- id: eval_e_yolo26s_s0_e100_full
+  prio: 549
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/e_yolo26s_s0_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s0_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/e_yolo26s_s0_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s0_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/e_yolo26s_s0_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_e_yolo26s_s1_e100
+  prio: 550
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/e_yolo26s_s1_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm e --seed 1 --epochs 100 --student yolo26s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/e_yolo26s_s1_e100
+  optional: false
+- id: eval_e_yolo26s_s1_e100_full
+  prio: 549
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/e_yolo26s_s1_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s1_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/e_yolo26s_s1_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s1_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/e_yolo26s_s1_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: train_e_yolo26s_s2_e100
+  prio: 550
+  kind: train
+  est_a100_h: 6.7
+  requires:
+  - experiments/12_degraded_ir_distill/results/probe/clean_ir.pt
+  - experiments/12_degraded_ir_distill/logs/smoke_done
+  done: experiments/12_degraded_ir_distill/runs/e_yolo26s_s2_e100/DONE
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm e --seed 2 --epochs 100 --student yolo26s
+    --probe-path "experiments/12_degraded_ir_distill/results/probe/clean_ir.pt"'
+  rundir: experiments/12_degraded_ir_distill/runs/e_yolo26s_s2_e100
+  optional: false
+- id: eval_e_yolo26s_s2_e100_full
+  prio: 549
+  kind: eval
+  est_a100_h: 0.75
+  requires:
+  - experiments/12_degraded_ir_distill/runs/e_yolo26s_s2_e100/DONE
+  - experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+  - experiments/12_degraded_ir_distill/logs/deps_done
+  done: experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s2_e100_val_full.json
+  cmd: '"$PY" "experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py" --weights "experiments/12_degraded_ir_distill/runs/e_yolo26s_s2_e100/weights/best.pt"
+    --split val --protocol full --dataset-root "$DV_ROOT" --gt "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
+    --out "experiments/12_degraded_ir_distill/results/eval/e_yolo26s_s2_e100_val_full.json" --preds-dir "experiments/12_degraded_ir_distill/results/preds/e_yolo26s_s2_e100/val"
+    --workers 16'
+  rundir: ''
+  optional: false
+- id: p12_infranet
+  prio: 100
+  kind: train
+  est_a100_h: 16.0
+  requires:
+  - experiments/12_degraded_ir_distill/src/dirkd/infranet.py
+  done: experiments/12_degraded_ir_distill/logs/infranet_done
+  cmd: '"$PY" "experiments/12_degraded_ir_distill/scripts/train_student.py" --arm infranet --seed 0 --epochs 100'
+  rundir: ''
+  optional: true
+

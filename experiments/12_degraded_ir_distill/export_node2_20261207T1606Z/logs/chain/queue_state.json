@@ -1,0 +1,5 @@
+{
+ "id": "p1_pilot_A",
+ "started": 1796602044.6328232,
+ "cmd": "PYTHONPATH=\"experiments/12_degraded_ir_distill/src\" \"$PY\" -m dirkd.pilot_a --teacher-ckpt \"experiments/12_degraded_ir_distill/refs/e14_v2_100ep/weights/best.pt\" --data \"experiments/12_degraded_ir_distill/configs/dv_ir.yaml\" --rgb-yaml \"experiments/12_degraded_ir_distill/configs/dv_rgb.yaml\" --gt \"experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json\" --out \"experiments/12_degraded_ir_distill/results/pilot_A.json\""
+}

@@ -1,0 +1,40 @@
+548c704 11: add git-safe node-2 artifact export
+5572004 11: fix s2 leakage path; add paired summary and combined bundler
+02eecf0 Merge branch 'main' of https://github.com/PreethamGunta/IR_Fusion
+735b4fe update: experiments results
+06b32c2 14: C2 done
+0e7c8b8 13: X17 noise fine-tunes, X09 re-binning, X10 erasure, X15 ID-C, X07 reach + queue_n1_13b
+a0f07e3 13: share_handoff --eval-json and --file modes
+45a378f 14: evidence-gated labels (H3) — gate/dataset/loss/trainer, launcher, chain
+cd77c66 14: H3 core (gate/metric/d*), pre-registration, node-2 chain
+18f1967 13: multi-queue polls instead of exiting when blocked (rule 1)
+6d610c9 13: watchdog top-up only (FIFO-safe)
+e5f4bc2 13: pre-queued 24 h allocation launcher (FIFO-safe)
+40fb021 11: record the 24h salloc allocation and clarify elapsed-time
+06894a3 11: survive quota pressure: atomic writes, per-cell resume, quota guard
+13307ec 13: in-allocation launcher for node 1; idempotent share_handoff; harden chain_n1
+5690b32 12: bundle live cross-node snapshot (node1 gates/handoff + node2 chain)
+0ed72a7 Merge branch 'main' of https://github.com/PreethamGunta/IR_Fusion
+ccfd306 12: status/logs before duplicate-signature fix
+73272f0 12: duplicate-run signature includes close_mosaic/lambda/protocol/teacher
+9822083 12: test a real CUDA matmul instead of nvidia-smi (NVML mismatch)
+fe43124 12: merged node-1/node-2 review bundle + situation report
+a851783 13: C1 done (final)
+51788a2 13: enforce lock and ledger-freeze checks in outcome scripts
+b1af220 13: C1 done
+342acd8 13: node-1 queue (queue_n1_13.yaml, queues_n1.list, overrides_n1.yaml)
+feb9fb9 13: 2AFC probe, H1 law fit/held-out, X05, X06, titration fallback
+d873e48 13: forecast ledger v1 (hashed)
+e8fced6 13: d-prime estimators, per-object tables, outcomes, baselines, stats
+2f4d893 13: multi-queue runner, chain_n1, watchdog, hashing and share tools
+705c3b0 12: fix gt identity close_mosaic + legacy test env; refresh artifacts
+ba9550c Merge branch 'main' of https://github.com/PreethamGunta/IR_Fusion
+b09e6a0 Merge origin/main (keep run-node STATUS)
+f835d74 12: path scan ignores run metadata (absolute paths are expected there)
+d71fb21 12: status snapshot at link 79 stop (NVML outage)
+d2eefbf 11: add dense shareable bundle builder
+156650e 12: prevent successor storm; refuse to start on stale epoch or broken NVML
+6a78a83 11: block the locked test on node-2 handoff; add loop watchdog
+1400463 11: harden the salloc loop against silent stops
+4784ec5 11: route fused models to the paired harness; G0 PASS; fix crash cap
+fd0810c 11: do not depend on nvidia-smi in the launch path

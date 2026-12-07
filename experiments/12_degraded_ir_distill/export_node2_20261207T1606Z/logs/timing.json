@@ -1,0 +1,28 @@
+{
+ "timestamp": "2026-12-04T22:33:13Z",
+ "host": "ub",
+ "tests": {
+  "returncode": 2,
+  "summary": "4 errors in 1.28s",
+  "quarantined_v1_note": "test_unified.py failures are quarantined"
+ },
+ "timing": {
+  "ok": true,
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "t_node_s": 91.13,
+  "t_epoch1_s": 129.945,
+  "t_epoch2_s": 221.075,
+  "r": 0.6328472222222222,
+  "wall_s": 249.57556128501892,
+  "epochs": 2,
+  "compute_cap": [
+   8,
+   9
+  ]
+ },
+ "t_kd_s": 194.74699999999999,
+ "t_kd_over_reference": 0.9016064814814814,
+ "t_kd_run": "smoke_c_e2",
+ "t_kd_reference_s": 216.0,
+ "t_kd_updated": "2026-12-07T00:07:24Z"
+}

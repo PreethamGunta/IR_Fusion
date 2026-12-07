@@ -1,0 +1,2 @@
+epoch,time,train/box_loss,train/cls_loss,train/dfl_loss,train/kd_feat,train/kd_score,train/kd_box,train/kd_total,train/kd_w,metrics/precision(B),metrics/recall(B),metrics/mAP50(B),metrics/mAP50-95(B),val/box_loss,val/cls_loss,val/dfl_loss,val/kd_feat,val/kd_score,val/kd_box,val/kd_total,val/kd_w,lr/pg0,lr/pg1,lr/pg2,lr/pg3,lr/pg4,lr/pg5,lr/pg6,lr/pg7,lr/pg8
+1,2.73873,4.42167,4.40008,1.23449,0.51167,0.45306,4.01112,2.74375,0.33333,0,0,0,0,4.17865,4.44314,1.13843,0,0,0,0,0,0.03,0.01,0.03,0.01,0.03,0.01,0.03,0.01,0.01

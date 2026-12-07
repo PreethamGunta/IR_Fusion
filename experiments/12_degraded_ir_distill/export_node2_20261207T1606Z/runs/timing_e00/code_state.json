@@ -1,0 +1,26 @@
+{
+  "git_head": "f76b2520968ef2ef09982569a0b87e49b0fbd35b",
+  "sha256_16": {
+    "scripts/train_unified_v2.py": "3a03a2c744659daa",
+    "src/audit/leakage.py": "59fa0d37147ad35d",
+    "src/audit/robust_shifts.py": "4a36f4787bbc7191",
+    "src/data/__init__.py": "e3b0c44298fc1c14",
+    "src/data/build_dv_v2.py": "858ce24dc4c8f494",
+    "src/data/build_flir3.py": "5336ab4e7b45ab07",
+    "src/data/make_dv_configs.py": "3031daef37b2d6b3",
+    "src/eval/__init__.py": "e3b0c44298fc1c14",
+    "src/eval/coco_eval.py": "7605da157ba3b641",
+    "src/eval/geometry.py": "d1a820e3005d0fe3",
+    "src/gfdata/unified.py": "d51f44267f7bac6b",
+    "src/gfdata/unified_v2.py": "9ae240154026097d",
+    "src/gfyolo/__init__.py": "64cb018894507d94",
+    "src/gfyolo/coco_any.py": "bf77e6d6cb281572",
+    "src/gfyolo/dv_coco.py": "571cb205e7facb65",
+    "src/gfyolo/fused_trainer.py": "b2110d0cbba7a909",
+    "src/gfyolo/gf_trainer.py": "d9d406f04e072edc",
+    "src/gfyolo/model.py": "01df036b0b090676",
+    "src/gfyolo/paired_dataset.py": "a45cfc7465cc56a2",
+    "src/gfyolo/wbf.py": "604b813b1da99eed"
+  },
+  "snapshot_utc": "2026-12-04T22:33:17Z"
+}

@@ -1,0 +1,49 @@
+{
+ "git_head": "f76b2520968ef2ef09982569a0b87e49b0fbd35b",
+ "files": {
+  "src/dirkd/__init__.py": "6ac953c3ce0461e4b75300d7f91734429d99b126c59d8bc7a749d903da4a9cbb",
+  "src/dirkd/arms.py": "f88460af25dd6e3ee5d33f77a59961f0e467a5f8186752c080442a24ce621123",
+  "src/dirkd/gfdata_shim.py": "207a241ec13d4d234a7a31c677e9522278af7dae6e6851957f397dfde87553ed",
+  "src/dirkd/label_streams.py": "46aadbb9e7e0bca414f9527b77c42cfeccc61330bed6a2d6f8f3eb10bd70468e",
+  "src/dirkd/losses.py": "d3a09a1de9a0a9e8599adb6483b8cf79d5e53ab2a55c940d592f9db4a0e69b32",
+  "src/dirkd/paths.py": "96c07046189af3948d023fe3bb77a4e5035a7f20cd65667af66dd6cc30dbc984",
+  "src/dirkd/pilot_a.py": "288761a4400a4de1d934341f7516211f8e3a44b7512727f5a64d6fb9aec4eb49",
+  "src/dirkd/probe.py": "93b7a2534fe9ba4844fd3ac4737d64f6b450e400d9249fa335cd0b552bf42b74",
+  "src/dirkd/sampler.py": "6712a216ff76e1228f09c891033f3e3a1189a14e49bbb56a33f2c77d6fb4cd62",
+  "src/dirkd/tcorrupt_shim.py": "9c1b6803486a338094060247daa7b70b862ccd1e15026b9e25abbdacfb30c487",
+  "src/dirkd/teachers.py": "d23eb40d7ff6b741b497bc511e2aa808a325213dc3c4fb6db9ce5a29aa0b4e3f",
+  "src/dirkd/trainer.py": "dee55f0969728dded9f6090c69f0f1f978aa261f3f8ebb18790efb7983b58880",
+  "src/dirkd/views.py": "5362fcd8a446e907377991a441308f164bb3b18af8b8c63dc132c4e88828f83d",
+  "scripts/train_student.py": "efb9a608d75aa0fa7cfe2ac8d077fc6d13633f5e1e3abc4adeef32c62afe4448"
+ },
+ "params_sha": "1886c5881471ce1901aecd34ec14bd2730209dca2974b8378c644c03f273508e",
+ "tcorrupt": {
+  "source": "tcorrupt/real",
+  "api_version": "1.0",
+  "api_frozen": true,
+  "params_sha": "1886c5881471ce1901aecd34ec14bd2730209dca2974b8378c644c03f273508e",
+  "split_sha": "d888392d89419eff09b95630fcd39ef747387c64fcea1794df89dc795e0d6619",
+  "is_stub": false,
+  "seen": [
+   "S1_lowcontrast",
+   "O1_defocus",
+   "O3_biasfield",
+   "D1_netd",
+   "D2_stripes",
+   "P1_agc",
+   "T1_jpeg"
+  ],
+  "heldout": [
+   "S2_crossover",
+   "A1_fog",
+   "G1_altitude",
+   "O2_inertia",
+   "D3_pixelfpn",
+   "D4_defects",
+   "P2_hotsource",
+   "T2_h264"
+  ]
+ },
+ "python": "/home2/home/yash_gupta/.conda/envs/gateir/bin/python",
+ "timestamp": "2026-12-04T22:32:18Z"
+}
