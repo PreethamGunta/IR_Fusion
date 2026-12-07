@@ -323,6 +323,41 @@ def main():
     sq2 = subprocess.run(["squeue", "-u", "yash_gupta", "-o",
                           "%.8i %.8j %.8T %.10M %.12l %R"],
                          capture_output=True, text=True).stdout.strip()
+    # top-level git provenance
+    gd = stage / "git"
+    gd.mkdir(exist_ok=True)
+    for name, args in (("head.txt", ["rev-parse", "HEAD"]),
+                       ("log.txt", ["log", "--oneline", "-40"]),
+                       ("status.txt", ["status", "--short"]),
+                       ("remote.txt", ["remote", "-v"])):
+        (gd / name).write_text(subprocess.run(["git", "-C", str(REPO)] + args,
+                                              capture_output=True, text=True).stdout)
+
+    (node2 / "NODE2_RESTART.md").write_text("""# Node-2 restart after the successor storm
+
+The export proves the stop was 79 `nqb` links, each with
+`time guard: -0.04 h left`, exit 3 and a successor, until MAX_LINKS.
+The current chain code unsets the stale `JOB_END_EPOCH` on resubmit; use a
+fresh allocation.
+
+```bash
+cd ~/btp_ir
+git pull --no-rebase
+unset JOB_END_EPOCH CHAIN_LINK MAX_LINKS
+
+# verify the two handoff checkpoints are in refs/
+ls -lh refs/e14_v2_100ep/weights/best.pt refs/dual_ir_e14/weights/best.pt
+
+# in tmux:
+salloc --partition=gpu --gres=gpu:1 --cpus-per-task=16 --mem=64G \
+       --time=24:00:00 --ntasks=1 --nodelist=ub --job-name=nqb
+bash experiments/12_degraded_ir_distill/scripts/run_chain_in_alloc.sh
+```
+
+Do not use `scancel`; let the 24 h allocation expire. The `nqb` watchdog can
+top up only after this fresh allocation is alive.
+""")
+
     n1_report = (node1 / "BUNDLE_REPORT.md").read_text()
     report = f"""# ThermalChain — combined node 1 + node 2 bundle
 
