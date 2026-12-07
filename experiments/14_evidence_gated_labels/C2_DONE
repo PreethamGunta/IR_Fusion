@@ -1,0 +1,37 @@
+C2 complete (evidence-gated labels + node-1 analyses).
+
+commits:
+  45a378f  14: evidence-gated labels (H3) — gate/dataset/loss/trainer, launcher, chain
+  a0f07e3  13: share_handoff --eval-json and --file modes
+  0e7c8b8  13: X17 noise fine-tunes, X09 re-binning, X10 erasure, X15 ID-C, X07 reach + queue_n1_13b
+
+upstream pin commit: cd77c661375e (8 dirkd files; pin_upstream.py --check ok)
+
+pytest: 78 passed, 1 skipped (experiments/14 + experiments/13 suites)
+
+queues:
+  experiments/14_evidence_gated_labels/slurm/queue_n2_14.yaml : 197 items
+  experiments/13_evidence_budget/slurm/queue_n1_13b.yaml     : 54 items
+
+dry-runs: both exit 0, 0 BROKEN
+  n2 (12+14 queues) rc=0; n1 (11,13,13b queues) rc=0
+
+synthetic smoke:
+  h3_gate --synthetic -> PASS (gated-plain +0.90 pp)
+  x09_rebin --synthetic -> floor at planted bin
+  x10_erasure --synthetic 6 -> fill=erase, control1 ok
+  x15_cimage --synthetic 512 -> ridge CI recovers template (cos ~ 1)
+
+scope: no experiments/01..12 source/queue changed by C2. The two modified
+experiment-11 files in the working tree (STATUS.md, prereg/PREREG_benchmark_v1.md)
+are live runtime output of the running nqa job and pre-date C2; they are not
+part of any C2 commit.
+
+open risks:
+  - dprime_fast is called once per GT box per training tile in EVERY H3 arm
+    (equal cost). The cost is measured on node 1 (one image, 9 boxes) at a few
+    ms/box; at 640px mosaic tiles this adds data-loader time. That is the main
+    runtime cost of the gate and is identical across arms by design.
+  - Node 2 must define SHARE (or alias it to HANDOFF) in its node.env so the
+    $SHARE/node1/d_star/d_star.json path and share_handoff.py resolve; the
+    14 queue uses $SHARE per spec while 12's node.env exports HANDOFF.
