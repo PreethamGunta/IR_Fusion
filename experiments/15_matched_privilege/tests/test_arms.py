@@ -1,5 +1,7 @@
 import pytest
 
+pytestmark = pytest.mark.p0
+
 from privkd.arms import ARM_TRAINER, PRIV_ARMS, trainer_for
 
 

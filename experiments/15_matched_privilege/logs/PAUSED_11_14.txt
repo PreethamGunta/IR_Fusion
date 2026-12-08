@@ -1,0 +1,6 @@
+2026-12-08T00:00Z (P1): paused exps 11-14.
+- node1 squeue: EMPTY (job 10982 already ended; no nqa pending).
+- disabled 162 exp-11/13/13b queue items via 13/slurm/overrides_n1.yaml.
+- added marker-gated divert to 13/scripts/queued_alloc_n1.sh -> 15/.../queued_alloc_n1_15.sh
+  and 14/scripts/queued_alloc_n2.sh -> 16/.../queued_alloc_n2_16.sh.
+- no allocation cancelled, no scancel used.
