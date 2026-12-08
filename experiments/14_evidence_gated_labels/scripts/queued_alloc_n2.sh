@@ -7,6 +7,11 @@
 set -uo pipefail
 REPO="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 cd "$REPO"
+
+# 16: divert pre-queued allocations to exp 16 while it is active (node-local marker, gitignored)
+if [[ -f experiments/16_privilege_ladder/logs/ACTIVE_N2 ]]; then
+  exec bash experiments/16_privilege_ladder/slurm/queued_alloc_n2_16.sh
+fi
 source experiments/13_evidence_budget/scripts/mq_args.sh n2
 source "$NODE_ENV"
 CHAIN_DIR="${QA_CHAIN_DIR:-$CHAIN_DIR}"

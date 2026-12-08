@@ -142,3 +142,10 @@ experiments/09_graph_fusion/paper/cvpr_template.zip
 !experiments/12_degraded_ir_distill/logs/
 !experiments/12_degraded_ir_distill/results/
 !experiments/12_degraded_ir_distill/results/**/*.json
+experiments/15_matched_privilege/runs/
+experiments/15_matched_privilege/results/
+experiments/15_matched_privilege/logs/
+experiments/16_privilege_ladder/runs/
+experiments/16_privilege_ladder/results/
+experiments/16_privilege_ladder/logs/
+!experiments/15_matched_privilege/logs/PAUSED_11_14.txt
