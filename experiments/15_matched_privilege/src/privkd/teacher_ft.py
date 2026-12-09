@@ -74,7 +74,7 @@ def _make_trainer_class():
 
         # -- datasets ---------------------------------------------------
         def _cfg(self):
-            cfg = copy(self.args)
+            cfg = copy.copy(self.args)
             cfg.rect = False
             return cfg
 
@@ -128,7 +128,7 @@ def _make_trainer_class():
                         device=self.device)
 
             return _DegVal(self.test_loader, save_dir=self.save_dir,
-                           args=copy(self.args), _callbacks=self.callbacks,
+                           args=copy.copy(self.args), _callbacks=self.callbacks,
                            pair_yaml=self.paired_yaml, rgb_yaml=self.rgb_yaml)
 
         # -- loader / callbacks -----------------------------------------

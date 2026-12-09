@@ -37,7 +37,7 @@ class PrivKDTrainer(DegradedKDTrainer):
             self.data = check_det_dataset(str(self.args.data))
         stride = int(max(self.model.stride).item())
         bs = batch or self.args.batch
-        cfg = copy(self.args)
+        cfg = copy.copy(self.args)
         cfg.rect = False
         if mode != "train":
             from dirkd.views import build_val_view
@@ -57,6 +57,8 @@ class PrivKDTrainer(DegradedKDTrainer):
         return ds
 
     def preprocess_batch(self, batch):
+        from ultralytics.models.yolo.detect.train import DetectionTrainer
+        batch = DetectionTrainer.preprocess_batch(self, batch)
         img = batch["img"]
         sl = getattr(self, "_named_slices", None)
         if sl is None:

@@ -51,8 +51,9 @@ def _deploy_check(run: Path) -> dict:
     m = YOLO(str(run / "weights" / "best.pt"))
     net = m.model
     ch = int(net.model[0].conv.in_channels)
+    _TOKENS = {"proxy", "proxies", "fused", "teacher", "kd_module", "kd_fused", "proxy_bank"}
     bad = [n for n, _ in net.named_parameters()
-           if any(k in n for k in ("proxy", "fused", "teacher", "proj", "kd"))]
+           if _TOKENS & set(n.replace("_", ".").split("."))]
     rec = {"first_conv_in_channels": ch, "extra_params": bad, "stock": ch == 3 and not bad}
     (run / "deploy_check.json").write_text(json.dumps(rec, indent=1) + "\n")
     return rec
@@ -163,7 +164,7 @@ def main() -> int:
             val_protocol = args.val_protocol
             run_seed = args.seed
             student_name = args.student
-            rgb_yaml = None
+            rgb_yaml = str(dpaths.data_yaml("dv_rgb"))
     else:
         try:
             from privkd.trainer import PrivKDTrainer  # Phase 3
@@ -189,6 +190,8 @@ def main() -> int:
             p_clean = 0.5
             val_protocol = args.val_protocol
             view_names = _cfg.get("view_names", ("deg", "clean"))
+            views = "ccr" if "rgb" in _cfg.get("view_names", ("deg", "clean")) else "cc"
+            rgb_yaml = str(dpaths.data_yaml("dv_rgb"))
             e00_input = _cfg.get("e00_input", "clean")
             teacher_ir_input = _cfg.get("teacher_ir_input")
             proxy_kind = _cfg.get("proxy_kind")
@@ -241,11 +244,10 @@ def main() -> int:
             "best_val_mAP50_95": best_val, "wall_h": round(wall / 3600, 3),
             "finished_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     (run / "ref_meta.json").write_text(json.dumps(meta, indent=1) + "\n")
-    if trainer_kind == "dirkd":
-        dc = _deploy_check(run)
-        if not dc["stock"]:
-            print(f"[train_arm] DEPLOY CHECK FAILED: {dc}", file=sys.stderr)
-            return 1
+    dc = _deploy_check(run)
+    if not dc["stock"]:
+        print(f"[train_arm] DEPLOY CHECK FAILED: {dc}", file=sys.stderr)
+        return 1
     done.write_text(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()) + "\n")
     with open(exp_dir / "logs" / "run_ledger.jsonl", "a") as f:
         f.write(json.dumps({"event": "done", "name": name, "git_sha": ts.git_sha(),

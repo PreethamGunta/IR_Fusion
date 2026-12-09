@@ -18,6 +18,10 @@ class BoxKDX(nn.Module):
         self.q_min = float(q_min)
 
     def forward(self, s_boxes, t_boxes, s_scores, t_scores, s_feats, rho=None):
+        if isinstance(s_boxes, (list, tuple)):  # per-level lists from split_head
+            vals = [self.forward(sb, tb, ss, ts, sf, rho=rho)
+                    for sb, tb, ss, ts, sf in zip(s_boxes, t_boxes, s_scores, t_scores, s_feats)]
+            return torch.stack(vals).mean() if vals else torch.zeros((), device=s_feats[0].device)
         # s_boxes: (B, A, 4*s_reg_max) ; t_boxes: (B, A, 4*t_reg_max) grid units
         if self.t_reg_max > 1 and self.s_reg_max == 1:
             ar = torch.arange(self.t_reg_max, device=t_boxes.device,
@@ -54,7 +58,7 @@ class FusedKD(nn.Module):
         s_boxes, s_scores = split_head(s_head, s_feats)
         t_boxes, t_scores = split_head(t_head, t_feats)
         terms = {}
-        total = torch.zeros((), device=s_scores.device)
+        total = torch.zeros((), device=s_scores[0].device)
         terms["kd_fscore"] = self.score(s_scores, t_scores, fg, rho=rho)
         total = total + self.lambda_score * terms["kd_fscore"]
         terms["kd_fbox"] = self.box(s_boxes, t_boxes, s_scores, t_scores,

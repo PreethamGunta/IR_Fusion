@@ -14,6 +14,8 @@ def _trainer(input_kind):
     t.teacher_ir_input = input_kind
     t.fused_ckpt = "fake.pt"
     t.device = torch.device("cpu")
+    from types import SimpleNamespace
+    t.args = SimpleNamespace(multi_scale=0.0)
     return t
 
 
@@ -21,18 +23,20 @@ def test_omega_identity_matched():
     img = torch.arange(2 * 9 * 4 * 4, dtype=torch.float32).reshape(2, 9, 4, 4)
     t = _trainer("matched")
     batch = {"img": img.clone(), "fold": [0, 0]}
+    conv = img.float() / 255
     out = t.preprocess_batch(batch)
-    assert torch.equal(t._student_img, img[:, 0:3])
-    assert torch.equal(t._teacher_img, img[:, 3:6])
+    assert torch.equal(t._student_img, conv[:, 0:3])
+    assert torch.equal(t._teacher_img, conv[:, 3:6])
     assert torch.equal(t._fused_img[:, :3], t._student_img)
-    assert torch.equal(t._fused_img[:, 3:6], img[:, 6:9])
+    assert torch.equal(t._fused_img[:, 3:6], conv[:, 6:9])
 
 
 def test_omega_identity_clean():
     img = torch.arange(2 * 9 * 4 * 4, dtype=torch.float32).reshape(2, 9, 4, 4)
     t = _trainer("clean")
+    conv = img.float() / 255
     t.preprocess_batch({"img": img.clone(), "fold": [0, 0]})
-    assert torch.equal(t._fused_img[:, :3], img[:, 3:6])
+    assert torch.equal(t._fused_img[:, :3], conv[:, 3:6])
     assert not torch.equal(t._fused_img[:, :3], t._student_img)
 
 
