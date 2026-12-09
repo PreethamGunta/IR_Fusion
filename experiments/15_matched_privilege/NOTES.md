@@ -47,3 +47,13 @@
   name="E30 attention"); module-global lookup -> patchable. quality head does not call it.
 - Checkpoints: y26 s0/s1/s2, e30, e30s1, e14, e10, e00 all present (verified ls).
   E30-deg path (P1): 15/runs/teachers/e30deg_s0_e40 (wins over P5's runs/e30deg_s0).
+
+## Launch checklist (P2 §2)
+- [x] L1 pause 11-14: overrides disable (162 items), divert in both queued_alloc scripts, PAUSED_11_14.txt (8 Dec).
+- [x] L2 node-2 inventory: via export 20261209T213217Z + squeue; job 11000 ran 7-8 Dec (old chain, TIMEOUT); no formal N2-0 paste received.
+- [x] L3 Phase 1 skeleton/runner/launchers/train_arm/P0/queues: pushed (53ae051), pytest p0 green.
+- [x] L4 ACTIVE_N1 touched.
+- [x] L5 exp-15 runner: 10982 ended 8 Dec 12:06Z; exp-15 started in NEW allocation 11044 on 9 Dec 18:49Z (direct tmux launch, not divert-flow).
+- [x] L6 jobs 1R+2PD (11044/11045/11046); wd1 watchdog restarted 9 Dec (had died).
+- [x] L7 node 2: N2-1 done via relaunch 9 Dec 21:35Z (11049) after lock-dir fix (a3eb6e2); brerun_s2 training.
+- [x] L8 markers ready_{p0,teacher,diag,a,b26,b,survivor} present on node 1 (real tests); node-2 markers via queue items.
