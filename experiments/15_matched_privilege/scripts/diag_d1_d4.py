@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""diag_d1_d4.py — D1/D4/D5 via the paired harness; D2/D3 best-effort internals."""
+"""diag_d1_d4.py — D1/D2/D4/D5 (D3 superseded by P5 survivor sv_b1/sv_b4; removed in v2)."""
 from __future__ import annotations
 
 import argparse
@@ -33,8 +33,8 @@ def _paired(name, ckpt, ch, rgb_modes="clean", extra=""):
     return {"name": name, "summary": json.loads(summ.read_text())}
 
 
-def _d2d3(limit: int) -> dict:
-    """Transmission (D2) + attention mass (D3): best-effort, recorded if unavailable."""
+def _d2(limit: int) -> dict:
+    """Transmission (D2): best-effort, recorded if unavailable."""
     try:
         sys.path.insert(0, str(EXP / "src"))
         from privkd.teachers import BackboneFusedTeacher  # noqa
@@ -53,12 +53,11 @@ def main() -> int:
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     if args.synthetic:
-        rec = {"id": "diag_d1_d4", "synthetic": True, "D1": {}, "D2": {}, "D3": {},
-               "D4": {}, "D5": {}}
+        rec = {"id": "diag_d1_d4", "synthetic": True, "D1": {}, "D2": {}, "D4": {}, "D5": {}}
         out.write_text(json.dumps(rec, indent=1) + "\n")
         print(f"SYNTHETIC diag -> {out}")
         return 0
-    rec = {"id": "diag_d1_d4", "D1": {}, "D2": _d2d3(args.limit), "D3": {}, "D4": {}, "D5": {}}
+    rec = {"id": "diag_d1_d4", "D1": {}, "D2": _d2(args.limit), "D4": {}, "D5": {}}
     if not args.skip_evals:
         e30 = str(E09 / "runs/e30_v2_100ep/weights/best.pt")
         e30s1 = str(E09 / "runs_g2/e30seed1_v2_100ep/weights/best.pt")
@@ -75,6 +74,9 @@ def main() -> int:
         else:
             rec["D5"] = {"e14rgbdrop": {"missing": e14d}}
     out.write_text(json.dumps(rec, indent=1, default=str) + "\n")
+    d5 = EXP / "results" / "diag_d5_e14rgbdrop.json"
+    d5.parent.mkdir(parents=True, exist_ok=True)
+    d5.write_text(json.dumps(rec.get("D5", {}), indent=1, default=str) + "\n")
     print(json.dumps({"D1": list(rec["D1"]), "D5": list(rec["D5"]) if isinstance(rec["D5"], dict) else []}))
     return 0
 

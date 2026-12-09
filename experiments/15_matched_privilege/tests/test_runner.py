@@ -66,3 +66,10 @@ def test_done_marker_marks_done(tmp_path):
     q = _q(tmp_path, [_item("x", 1, d)])
     r = pq_runner.Runner(_args(tmp_path, q))
     assert r.status_of(r.load()[0]) == "done"
+
+
+def test_tie_break_yaml_order(tmp_path):
+    q = _q(tmp_path, [_item("zeta", 5, tmp_path / "z.done"),
+                      _item("alpha", 5, tmp_path / "a.done")])
+    r = pq_runner.Runner(_args(tmp_path, q))
+    assert r.pick(r.load())["id"] == "zeta"  # YAML order, not alphabetical

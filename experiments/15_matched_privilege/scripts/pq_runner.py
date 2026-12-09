@@ -115,7 +115,9 @@ class Runner:
 
     def pick(self, items: list[dict]) -> dict | None:
         ready = [it for it in items if self.status_of(it) == "ready"]
-        ready.sort(key=lambda it: (-float(it.get("prio", 0)), str(it["id"])))
+        # higher prio first; equal prio -> YAML order (stable, index tie-break)
+        order = {id(it): i for i, it in enumerate(items)}
+        ready.sort(key=lambda it: (-float(it.get("prio", 0)), order[id(it)]))
         return ready[0] if ready else None
 
     def write_status(self, items: list[dict], current: str = ""):

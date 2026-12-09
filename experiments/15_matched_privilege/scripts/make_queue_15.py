@@ -84,7 +84,7 @@ def main() -> int:
         items.append({"id": f"eval_T0_{nm}", "prio": 975, "kind": "eval", "est_node_h": 0.5,
                       "requires": [ck], "done": f"{E}/results/paired/{nm}_val_sev135.json",
                       "cmd": f'bash {E}/scripts/eval_teacher.sh {nm} {ck} {ch}'})
-    items.append({"id": "diag_d1_d4", "prio": 970, "kind": "eval", "est_node_h": 2.5,
+    items.append({"id": "diag_d1_d4", "prio": 970, "kind": "eval", "est_node_h": 1.5,
                   "requires": [rteach], "done": f"{E}/results/diag_d1_d4.json",
                   "cmd": f'"$PY" {E}/scripts/diag_d1_d4.py --out {E}/results/diag_d1_d4.json'})
     items.append({"id": "gate_b_lite", "prio": 965, "kind": "eval", "est_node_h": 1.0,

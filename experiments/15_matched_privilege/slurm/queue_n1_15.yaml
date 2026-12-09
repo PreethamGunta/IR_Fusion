@@ -161,7 +161,7 @@ items:
 - id: diag_d1_d4
   prio: 970
   kind: eval
-  est_node_h: 2.5
+  est_node_h: 1.5
   requires:
   - experiments/15_matched_privilege/logs/ready_teacher
   done: experiments/15_matched_privilege/results/diag_d1_d4.json
