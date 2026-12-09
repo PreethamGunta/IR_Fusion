@@ -526,3 +526,202 @@ items:
     --out experiments/15_matched_privilege/results/eval/fusedLCp_yolo12s_s2_e60_val_sev135.json
     --preds-dir experiments/15_matched_privilege/results/preds/fusedLCp_yolo12s_s2_e60/val
     --workers 16'
+- id: sv_prereg
+  prio: 993.9
+  kind: cpu
+  est_node_h: 0.01
+  requires:
+  - experiments/15_matched_privilege/logs/ready_survivor
+  done: experiments/15_matched_privilege/logs/survivor_prereg_done
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_prereg.py'
+  optional: true
+- id: sv_a0
+  prio: 993.8
+  kind: eval
+  est_node_h: 0.1
+  requires:
+  - experiments/15_matched_privilege/logs/survivor_prereg_done
+  done: experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s0_o2o_val_clean.json
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_a_eval.py --head nms
+    -- --weights experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s0/weights/best.pt
+    --split val --protocol clean --dataset-root "$DV_ROOT" --gt experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+    --out experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s0_nms_val_clean.json
+    --run yolo26s_ir_s0 --preds-dir experiments/15_matched_privilege/results/survivor/A/preds/yolo26s_ir_s0_nms/val
+    --workers 16 && "$PY" experiments/15_matched_privilege/scripts/survivor_a_eval.py
+    --head o2o -- --weights experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s0/weights/best.pt
+    --split val --protocol clean --dataset-root "$DV_ROOT" --gt experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+    --out experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s0_o2o_val_clean.json
+    --run yolo26s_ir_s0 --preds-dir experiments/15_matched_privilege/results/survivor/A/preds/yolo26s_ir_s0_o2o/val
+    --workers 16'
+  optional: true
+- id: sv_b0
+  prio: 993.8
+  kind: eval
+  est_node_h: 0.1
+  requires:
+  - experiments/15_matched_privilege/logs/survivor_prereg_done
+  done: experiments/15_matched_privilege/results/survivor/B/equiv.json
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode equiv
+    --model e30=experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt:6 --limit
+    300 --out experiments/15_matched_privilege/results/survivor/B/equiv.json'
+  optional: true
+- id: sv_a1
+  prio: 993.7
+  kind: eval
+  est_node_h: 0.8
+  requires:
+  - experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s0_o2o_val_clean.json
+  done: experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s0_o2o_val_sev135.json
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_a_eval.py --head nms
+    -- --weights experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s0/weights/best.pt
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+    --out experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s0_nms_val_sev135.json
+    --run yolo26s_ir_s0 --preds-dir experiments/15_matched_privilege/results/survivor/A/preds/yolo26s_ir_s0_nms/val
+    --workers 16 && "$PY" experiments/15_matched_privilege/scripts/survivor_a_eval.py
+    --head o2o -- --weights experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s0/weights/best.pt
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+    --out experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s0_o2o_val_sev135.json
+    --run yolo26s_ir_s0 --preds-dir experiments/15_matched_privilege/results/survivor/A/preds/yolo26s_ir_s0_o2o/val
+    --workers 16'
+  optional: true
+- id: sv_b1
+  prio: 993.6
+  kind: eval
+  est_node_h: 0.8
+  requires:
+  - experiments/15_matched_privilege/results/survivor/B/equiv.json
+  done: experiments/15_matched_privilege/results/survivor/B/e30_rev.json
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode plain
+    --model e30=experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt:6 --out
+    experiments/15_matched_privilege/results/survivor/B/e30_plain.json && "$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py
+    --mode swap --model e30=experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt:6
+    --out experiments/15_matched_privilege/results/survivor/B/e30_swap.json && "$PY"
+    experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode rev --model
+    e30=experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt:6 --out experiments/15_matched_privilege/results/survivor/B/e30_rev.json'
+  optional: true
+- id: sv_b2
+  prio: 993.5
+  kind: eval
+  est_node_h: 0.4
+  requires:
+  - experiments/15_matched_privilege/results/survivor/B/equiv.json
+  done: experiments/15_matched_privilege/results/survivor/B/e10_plain.json
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode plain
+    --model e14=experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt:6 --out
+    experiments/15_matched_privilege/results/survivor/B/e14_plain.json && "$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py
+    --mode plain --model e10=experiments/09_graph_fusion/runs/e10_v2_100ep/weights/best.pt:6
+    --out experiments/15_matched_privilege/results/survivor/B/e10_plain.json'
+  optional: true
+- id: sv_a2
+  prio: 993.4
+  kind: eval
+  est_node_h: 1.5
+  requires:
+  - experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s0_o2o_val_sev135.json
+  done: experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s2_o2o_val_sev135.json
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_a_eval.py --head nms
+    -- --weights experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s1/weights/best.pt
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+    --out experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s1_nms_val_sev135.json
+    --run yolo26s_ir_s1 --preds-dir experiments/15_matched_privilege/results/survivor/A/preds/yolo26s_ir_s1_nms/val
+    --workers 16 && "$PY" experiments/15_matched_privilege/scripts/survivor_a_eval.py
+    --head o2o -- --weights experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s1/weights/best.pt
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+    --out experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s1_o2o_val_sev135.json
+    --run yolo26s_ir_s1 --preds-dir experiments/15_matched_privilege/results/survivor/A/preds/yolo26s_ir_s1_o2o/val
+    --workers 16 && "$PY" experiments/15_matched_privilege/scripts/survivor_a_eval.py
+    --head nms -- --weights experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s2/weights/best.pt
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+    --out experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s2_nms_val_sev135.json
+    --run yolo26s_ir_s2 --preds-dir experiments/15_matched_privilege/results/survivor/A/preds/yolo26s_ir_s2_nms/val
+    --workers 16 && "$PY" experiments/15_matched_privilege/scripts/survivor_a_eval.py
+    --head o2o -- --weights experiments/11_thermal_corruption_bench/runs/yolo26s_ir_s2/weights/best.pt
+    --split val --protocol sev135 --dataset-root "$DV_ROOT" --gt experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+    --out experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s2_o2o_val_sev135.json
+    --run yolo26s_ir_s2 --preds-dir experiments/15_matched_privilege/results/survivor/A/preds/yolo26s_ir_s2_o2o/val
+    --workers 16'
+  optional: true
+- id: sv_b3
+  prio: 993.3
+  kind: eval
+  est_node_h: 0.4
+  requires:
+  - experiments/15_matched_privilege/results/survivor/B/e30_rev.json
+  done: experiments/15_matched_privilege/results/survivor/B/e30_temp4.json
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode temp2
+    --model e30=experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt:6 --out
+    experiments/15_matched_privilege/results/survivor/B/e30_temp2.json && "$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py
+    --mode temp4 --model e30=experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt:6
+    --out experiments/15_matched_privilege/results/survivor/B/e30_temp4.json'
+  optional: true
+- id: sv_b5
+  prio: 993.2
+  kind: eval
+  est_node_h: 0.6
+  requires:
+  - experiments/15_matched_privilege/results/survivor/B/equiv.json
+  done: experiments/15_matched_privilege/results/survivor/B/e00_eqpower.json
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode eqpower
+    --model e30=experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt:6 --out
+    experiments/15_matched_privilege/results/survivor/B/e30_eqpower.json && "$PY"
+    experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode eqpower --model
+    e14=experiments/09_graph_fusion/runs/e14_v2_100ep/weights/best.pt:6 --out experiments/15_matched_privilege/results/survivor/B/e14_eqpower.json
+    && "$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode eqpower
+    --model e10=experiments/09_graph_fusion/runs/e10_v2_100ep/weights/best.pt:6 --out
+    experiments/15_matched_privilege/results/survivor/B/e10_eqpower.json && "$PY"
+    experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode eqpower --model
+    e00=experiments/09_graph_fusion/runs/e00_ir/weights/best.pt:3 --out experiments/15_matched_privilege/results/survivor/B/e00_eqpower.json'
+  optional: true
+- id: sv_b4
+  prio: 993.1
+  kind: eval
+  est_node_h: 0.4
+  requires:
+  - experiments/15_matched_privilege/results/survivor/B/e30_rev.json
+  done: experiments/15_matched_privilege/results/survivor/B/e30s1_swap.json
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode plain
+    --model e30s1=experiments/09_graph_fusion/runs_g2/e30seed1_v2_100ep/weights/best.pt:6
+    --out experiments/15_matched_privilege/results/survivor/B/e30s1_plain.json &&
+    "$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode swap
+    --model e30s1=experiments/09_graph_fusion/runs_g2/e30seed1_v2_100ep/weights/best.pt:6
+    --out experiments/15_matched_privilege/results/survivor/B/e30s1_swap.json'
+  optional: true
+- id: sv_b6
+  prio: 993.0
+  kind: eval
+  est_node_h: 0.4
+  requires:
+  - experiments/15_matched_privilege/runs/teachers/e30deg_s0_e40/DONE
+  done: experiments/15_matched_privilege/results/survivor/B/e30deg_swap.json
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode plain
+    --model e30deg=experiments/15_matched_privilege/runs/teachers/e30deg_s0_e40/weights/best.pt:6
+    --out experiments/15_matched_privilege/results/survivor/B/e30deg_plain.json &&
+    "$PY" experiments/15_matched_privilege/scripts/survivor_b_eval.py --mode swap
+    --model e30deg=experiments/15_matched_privilege/runs/teachers/e30deg_s0_e40/weights/best.pt:6
+    --out experiments/15_matched_privilege/results/survivor/B/e30deg_swap.json'
+  optional: true
+- id: sv_stats
+  prio: 992.9
+  kind: cpu
+  est_node_h: 0.05
+  requires:
+  - experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s2_o2o_val_sev135.json
+  - experiments/15_matched_privilege/results/survivor/B/e30_rev.json
+  - experiments/15_matched_privilege/results/survivor/B/e10_plain.json
+  - experiments/15_matched_privilege/results/survivor/B/e30_temp4.json
+  - experiments/15_matched_privilege/results/survivor/B/e00_eqpower.json
+  done: experiments/15_matched_privilege/results/survivor/verdict.json
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_a_stats.py && "$PY"
+    experiments/15_matched_privilege/scripts/survivor_b_stats.py && "$PY" experiments/15_matched_privilege/scripts/survivor_verdict.py'
+  optional: true
+- id: sv_stats2
+  prio: 992.8
+  kind: cpu
+  est_node_h: 0.05
+  requires:
+  - experiments/15_matched_privilege/results/survivor/B/e30s1_swap.json
+  - experiments/15_matched_privilege/results/survivor/verdict.json
+  done: experiments/15_matched_privilege/logs/survivor_stats2_done
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_verdict.py && touch
+    experiments/15_matched_privilege/logs/survivor_stats2_done'
+  optional: true

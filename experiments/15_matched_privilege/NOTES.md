@@ -27,3 +27,23 @@
   before a26 990); P5 not yet pasted, so sv_* items are not generated yet.
 - pq_runner tie-break: equal prio -> YAML order (test added).
 - Node-1 GPU order 9-12 Dec: ready_p0 -> E30-deg -> survivor(993) -> a26 -> E10-deg -> ...
+
+## Survivor inventory (P5 CHECKs, 2026-12-09)
+- ultralytics 8.4.138. Head switch: `nms` predict kwarg is a NO-OP for head selection
+  (default.yaml:93 nms=False refers to export fusing). Verified on 8 val imgs (CPU, fresh
+  YOLO each): default == nms=True == nms=False (239 boxes). Working switch:
+  `model.model.model[-1].end2end = False` (one2many+NMS, 238 boxes, differs) vs True
+  (one-to-one, == default). Detect.end2end property head.py:154-161; one2one/one2many
+  branches head.py:144-151. Existing 0.6129 numbers are therefore likely o2o (end2end
+  default) — sv_a0 sanity gate will confirm which head reproduces 0.6129.
+- eval_corrupt: max_det=100 primary (conf per harness args, evaluate conf=0.001;
+  maxdet300 reported secondarily). Output keys: clean{AP,...}, per_condition{cond:{AP}}.
+  main() at eval_corrupt.py:161, no argv param -> set sys.argv. Model.predict called in
+  _predict (lines 125/128).
+- eval_paired_corrupt: CorruptIRPaired (line39) corrupts IR in load_image via
+  tc.eval_spec(stem, cond), seed_for(PARAMS_BASE, cond, stem), BOX_AWARE boxes from label
+  txt; predict conf=0.001 iou=0.6 max_det=100 (line218); evaluate conf=0.001 max_det=100.
+- _masked_softmax: single call site FuseGATLocal.forward (fuse_modules.py:576,
+  name="E30 attention"); module-global lookup -> patchable. quality head does not call it.
+- Checkpoints: y26 s0/s1/s2, e30, e30s1, e14, e10, e00 all present (verified ls).
+  E30-deg path (P1): 15/runs/teachers/e30deg_s0_e40 (wins over P5's runs/e30deg_s0).
