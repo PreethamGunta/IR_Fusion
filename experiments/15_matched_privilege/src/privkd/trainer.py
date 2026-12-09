@@ -1,0 +1,104 @@
+"""privkd.trainer — PrivKDTrainer: E00 KD + corruption-matched fused soft-label KD."""
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+
+import torch
+
+from dirkd import tcorrupt_shim as tc
+from dirkd.losses import fg_masks
+from dirkd.trainer import DegradedKDTrainer
+
+from . import NC
+from .losses import FusedKD
+from .teachers import SoftLabelTeacher
+
+
+class PrivKDTrainer(DegradedKDTrainer):
+    """``DegradedKDTrainer`` with named views and a second (fused) teacher."""
+
+    view_names: tuple = ("deg", "clean")
+    e00_input: str | None = "clean"
+    fused_ckpt: str | None = None
+    teacher_ir_input: str | None = None      # "matched" | "clean"
+    lambda_fscore: float = 0.5
+    lambda_fbox: float = 0.5
+    fpl_coherent: bool = True
+    proxy_kind: str | None = None
+    lambda_proxy: float = 1.0
+    probe_path: str | None = None
+
+    # -- datasets ---------------------------------------------------------
+    def build_dataset(self, img_path, mode="train", batch=None):
+        from ultralytics.data.utils import check_det_dataset
+
+        if self.data is None:
+            self.data = check_det_dataset(str(self.args.data))
+        stride = int(max(self.model.stride).item())
+        bs = batch or self.args.batch
+        cfg = copy(self.args)
+        cfg.rect = False
+        if mode != "train":
+            from dirkd.views import build_val_view
+            return build_val_view(cfg, img_path, bs, self.data, stride=stride,
+                                  val_protocol=self.val_protocol)
+        rgb_data, rgb_path = None, None
+        if "rgb" in self.view_names:
+            rgb_data = self._rgb()
+            rgb_path = rgb_data["train"]
+        from .views import build_named_views
+        ds = build_named_views(
+            cfg, img_path, bs, self.data, list(self.view_names),
+            rgb_data=rgb_data, rgb_img_path=rgb_path, stride=stride,
+            seed=self.run_seed, families=self.train_families or tc.SEEN,
+            p_clean=self.p_clean, max_chain=1, fraction=self.args.fraction)
+        self._named_slices = ds.slices
+        return ds
+
+    def preprocess_batch(self, batch):
+        img = batch["img"]
+        sl = getattr(self, "_named_slices", None)
+        if sl is None:
+            return super().preprocess_batch(batch)
+        self._student_img = img[:, sl["deg"]].contiguous()
+        self._teacher_img = (img[:, sl[self.e00_input]].contiguous()
+                             if self.e00_input else None)
+        self._fused_img = None
+        if self.fused_ckpt and self.teacher_ir_input:
+            ir = (self._student_img if self.teacher_ir_input == "matched"
+                  else img[:, sl["clean"]].contiguous())
+            self._fused_img = torch.cat([ir, img[:, sl["rgb"]].contiguous()], dim=1)
+        batch["img"] = self._student_img
+        if "fold" in batch and not torch.is_tensor(batch["fold"]):
+            batch["fold"] = torch.tensor(list(batch["fold"]), dtype=torch.long,
+                                         device=self.device)
+        elif "fold" in batch:
+            batch["fold"] = batch["fold"].to(self.device)
+        return batch
+
+    # -- KD modules -------------------------------------------------------
+    def _ensure_kd_modules(self, model) -> None:
+        super()._ensure_kd_modules(model)
+        if self.fused_ckpt and getattr(self, "fused_teacher", None) is None:
+            self.fused_teacher = SoftLabelTeacher(self.fused_ckpt, "fused").to(self.device)
+            self.fused_teacher.eval()
+            self.kd_fused = FusedKD(reg_max=int(model.model[-1].reg_max),
+                                    lambda_score=self.lambda_fscore,
+                                    lambda_box=self.lambda_fbox).to(self.device)
+
+    def _compute_kd(self, batch, preds):
+        total, items = super()._compute_kd(batch, preds)
+        if getattr(self, "fused_teacher", None) is None or self._fused_img is None:
+            return total, items
+        feats = [self._s_feats[i] for i in self._student_anchors]
+        with torch.autocast(device_type=self.device.type, enabled=False):
+            t = self.fused_teacher(self._fused_img.float())
+            t_feats = [f.float() for f in t["feats"]]
+            t_head = {k: v.float() for k, v in t["head"].items() if torch.is_tensor(v)}
+            fg = fg_masks(batch, feats)
+            s_head = self._student_head(preds)
+            ftot, fitems = self.kd_fused(s_head, t_head, feats, t_feats, fg)
+        total = total + ftot
+        items = {**items, **fitems}
+        return total, items
