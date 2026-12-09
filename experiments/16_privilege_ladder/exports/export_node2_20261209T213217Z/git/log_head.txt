@@ -1,0 +1,21 @@
+1bd6aeb35e3ff5d6141b7ec9a1bb974e4724781a
+1bd6aeb 16: export_node2.sh — package node-2 state and push for analysis
+ed10714 15: survivor A/B eval-only tests (P5 tier-0, prio 993)
+2b5a2ed 15: finish §10.3 tests (FPL corr>0.9, b-repro 1e-6, resume, stock-after-smoke all arms, KD-scale)
+38a5023 15: apply P1 v2 patch (dates+1, D3 removed, D5 kept, survivor slot 993, YAML tie-break)
+9b0fbf3 15: Phase 4 B-arm code — GraphProxy/ConvProxy, q_target, ConvGate, proxy wiring
+1600985 15: priv arm wiring (PRIV_CFG) + GPU smoke queue items
+d58cc89 15: real §8.5 tests — teacher exact-init, CRN/FPL replay, omega-identity, frozen, decide, launchers
+cc5ed96 15: real teacher fine-tune (DegIRPairTrainer) + D1-D4/Gate-B-lite paths
+46164e8 15: a26/b26 queue items use --student yolo26s
+f6859a4 15: teacher/diag/gate scaffolds (CPU smoke) + stage markers
+1df9bec 15: NamedViewDataset, FPL replay (coherent), PrivKDTrainer, BoxKDX, teachers, prereg
+79f2d43 16: node-2 N2-1 command block
+230be2c 15/16: mark p0 tests + STATUS stubs
+53ae051 15/16: skeleton, pq_runner, alloc launchers, train_arm, P0 arms, queues v1
+8f0d33b 15: pause 11-14 (overrides) + marker-gated divert in queued_alloc launchers
+81619ca 11: bundle keeps X02 DONE + 2 samples (not 117MB raw tables)
+325ac3a fix: h1_heldout done-path, x05_anchor import, tests13b cmd; extend both-node bundle
+79696f4 11: add top-level git provenance and node-2 restart note
+60e9f8f 11: fix node-2 eval/run table expansion in combined bundle
+4c2675b 12: export node-2 local artifacts for cross-node review

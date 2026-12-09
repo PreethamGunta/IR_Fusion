@@ -1,0 +1,7 @@
+Disk quotas for user yash_gupta (uid 1086): 
+     Filesystem   space   quota   limit   grace   files   quota   limit   grace
+/dev/mapper/vg_home2-lv_home2
+                 82830M    220G    220G            499k       0       0        
+/dev/mapper/vg_home2-lv_home2   40T  8.2T   30T  22% /home2
+ub
+2026-12-09T21:32:17+00:00

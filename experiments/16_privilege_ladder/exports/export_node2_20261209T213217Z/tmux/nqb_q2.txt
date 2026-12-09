@@ -1,0 +1,40 @@
+salloc: Pending job allocation 11048
+salloc: job 11048 queued and waiting for resources
+salloc: job 11048 has been allocated resources
+salloc: Granted job allocation 11048
+salloc: Waiting for resource configuration
+salloc: Nodes ub are ready for job
+[queued_alloc] lock held; exit 0
+salloc: Relinquishing job allocation 11048
+yash_gupta@ub:~/btp_ir$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
