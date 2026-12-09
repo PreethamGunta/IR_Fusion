@@ -70,16 +70,16 @@ def main() -> int:
         if int(ck.get("epoch", -1)) < 0:
             done.write_text("completed-checkpoint\n")
             return 0
-    fuse = "E30" if args.base == "e30" else "E10"
-    fuse_kwargs = {"d": 128} if fuse == "E30" else {}
+    _fuse = "E30" if args.base == "e30" else "E10"
+    _fuse_kwargs = {"d": 128} if _fuse == "E30" else {}
     paired = str(EXP09 / "configs" / "dronevehicle_v2_paired.yaml")
     rgb = str(EXP09 / "configs" / "dronevehicle_v2_rgb.yaml")
 
     class Run(DegIRPairTrainer):
         run_seed = args.seed
         deg_ir_only = bool(args.deg_ir_only)
-        fuse = fuse
-        fuse_kwargs = fuse_kwargs
+        fuse = _fuse
+        fuse_kwargs = _fuse_kwargs
         paired_yaml = paired
         rgb_yaml = rgb
 

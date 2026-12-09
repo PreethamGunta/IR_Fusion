@@ -86,7 +86,7 @@ def main() -> int:
     if tc.IS_STUB and os.environ.get("DIRKD_ALLOW_STUB") != "1":
         print("BLOCKED: DIRKD_TCORRUPT=stub", file=sys.stderr)
         return 4
-    exp_dir = Path(args.exp_dir)
+    exp_dir = Path(args.exp_dir).resolve()
     arm = get_arm(args.arm)
     name = args.name or f"{arm.id}_{args.student}_s{args.seed}_e{args.epochs}"
     run = exp_dir / "runs" / name
