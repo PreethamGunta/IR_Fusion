@@ -75,7 +75,7 @@ STATUS 2026-12-09 21:45 UTC (2026-12-10 03:15 IST)   sha=491821a
 node1: job 11044 R until 2026-12-10 18:48 UTC (2026-12-11 00:18 IST); pending 11045, 11046; running train_a26_s1 (35/60); next train_e30deg_s0 (retry, fixed), then survivor sv_* in alloc 11045
 node2: job 11049 R until ~2026-12-10 21:36 UTC (2026-12-11 03:06 IST); pending 11050; running train_brerun_s2; next train_b_e75_s0
 done since last status: a26_yolo26s_s0_e60 DONE (60ep complete; weights salvaged from runs/detect, deploy stock, seed/name verified in source args.yaml)
-failed/quarantined: handoff_e30deg_s0 (cleared), train_e30deg_s0 + train_e10deg_s0 (fuse NameError, fixed+c leared, retry queued); a26_s1 expected deploy-path quarantine at finish (salvage planned, args seed1 verified)
+failed/quarantined: handoff_e30deg_s0 (cleared), train_e30deg_s0 + train_e10deg_s0 (fuse NameError, fixed+cleared, retry queued); a26_s1 expected deploy-path quarantine at finish (salvage planned, args seed1 verified)
 markers: ready_p0 ready_teacher ready_diag ready_a ready_b26 ready_b ready_survivor ACTIVE_N1; stop markers: none (stale CRASHED cleared)
 decide: no flags yet (R0 pending brerun eval; T0 pending E30-deg)
 sanity: none yet (no KD arm past epoch 2 on node 1; node-2 brerun kd_log not yet published)
