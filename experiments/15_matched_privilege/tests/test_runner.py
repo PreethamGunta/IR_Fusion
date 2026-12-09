@@ -73,3 +73,11 @@ def test_tie_break_yaml_order(tmp_path):
                       _item("alpha", 5, tmp_path / "a.done")])
     r = pq_runner.Runner(_args(tmp_path, q))
     assert r.pick(r.load())["id"] == "zeta"  # YAML order, not alphabetical
+
+
+def test_optional_item_is_pickable(tmp_path):
+    it = _item("sv_x", 993, tmp_path / "sv.done"); it["optional"] = True
+    q = _q(tmp_path, [it])
+    r = pq_runner.Runner(_args(tmp_path, q))
+    assert r.status_of(r.load()[0]) == "ready"
+    assert r.pick(r.load())["id"] == "sv_x"

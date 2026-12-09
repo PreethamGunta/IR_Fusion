@@ -102,7 +102,7 @@ class Runner:
         i = str(it["id"])
         if self.path(it["done"]).exists():
             return "done"
-        if it.get("optional") or it.get("disabled"):
+        if it.get("disabled"):
             return "disabled"
         if (self.state / "quarantine" / i).exists():
             return "quarantined"
