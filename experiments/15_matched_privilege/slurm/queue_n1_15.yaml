@@ -311,6 +311,25 @@ items:
     --out experiments/15_matched_privilege/results/eval/b26_yolo26s_s1_e60_val_sev135.json
     --preds-dir experiments/15_matched_privilege/results/preds/b26_yolo26s_s1_e60/val
     --workers 16'
+- id: smoke15_gpu_fusedLM
+  prio: 960
+  kind: train
+  est_node_h: 0.3
+  requires:
+  - experiments/15_matched_privilege/logs/ready_a
+  - experiments/15_matched_privilege/runs/teachers/e30deg_s0_e40/DONE
+  done: experiments/15_matched_privilege/runs/smoke15_fusedLM/DONE
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/train_arm.py --arm fusedLM
+    --seed 0 --epochs 2 --fraction 0.05 --name smoke15_fusedLM --exp-dir experiments/15_matched_privilege'
+- id: smoke15_gpu_b26
+  prio: 959
+  kind: train
+  est_node_h: 0.3
+  requires:
+  - experiments/15_matched_privilege/logs/ready_b26
+  done: experiments/15_matched_privilege/runs/smoke15_b26/DONE
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/train_arm.py --arm b26 --seed
+    0 --epochs 2 --student yolo26s --fraction 0.05 --name smoke15_b26 --exp-dir experiments/15_matched_privilege'
 - id: train_cmpfull_s0
   prio: 800
   kind: train

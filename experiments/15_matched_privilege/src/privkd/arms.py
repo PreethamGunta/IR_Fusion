@@ -91,3 +91,41 @@ def get_arm(arm_id: str):
     if arm_id in PRIV_ARMS:
         return PRIV_ARMS[arm_id]
     return _dirkd_get(arm_id)
+
+
+#: per-arm PrivKDTrainer configuration (views, E00 input, fused teacher input).
+#: ``fused_ckpt`` None means "resolved by the launcher" (teacher fine-tune or refs).
+PRIV_CFG: dict[str, dict] = {
+    "fusedLM": {"view_names": ("deg", "clean", "rgb"), "e00_input": "clean",
+                "teacher_ir_input": "matched", "fused_role": "e30deg"},
+    "fusedLCp": {"view_names": ("deg", "clean", "rgb"), "e00_input": "clean",
+                 "teacher_ir_input": "clean", "fused_role": "e30deg"},
+    "fusedLclean": {"view_names": ("deg", "clean", "rgb"), "e00_input": "clean",
+                    "teacher_ir_input": "clean", "fused_role": "e30"},
+    "fusedLM0": {"view_names": ("deg", "clean", "rgb"), "e00_input": "clean",
+                 "teacher_ir_input": "matched", "fused_role": "e30"},
+    "fusedLMe10": {"view_names": ("deg", "clean", "rgb"), "e00_input": "clean",
+                   "teacher_ir_input": "matched", "fused_role": "e10deg"},
+    "fplhalf": {"view_names": ("deg", "rep2"), "e00_input": "rep2",
+                "teacher_ir_input": None},
+    "fplquarter": {"view_names": ("deg", "rep4"), "e00_input": "rep4",
+                   "teacher_ir_input": None},
+    "fplhalfF": {"view_names": ("deg", "rep2", "clean", "rgb"),
+                 "e00_input": "rep2", "teacher_ir_input": "matched",
+                 "fused_role": "best"},
+    "b26": {"view_names": ("deg", "clean"), "e00_input": "clean",
+            "teacher_ir_input": None},
+    "cmpfull": {"view_names": ("deg", "clean", "rgb"), "e00_input": "clean",
+                "teacher_ir_input": "matched", "fused_role": "e30deg",
+                "proxy_kind": "graph"},
+    "convproxy": {"view_names": ("deg", "clean", "rgb"), "e00_input": "clean",
+                  "teacher_ir_input": "matched", "fused_role": "e30deg",
+                  "proxy_kind": "conv"},
+    "rrglite": {"view_names": ("deg", "clean", "rgb"), "e00_input": "clean",
+                "teacher_ir_input": "matched", "fused_role": "rrg"},
+    "convgatelite": {"view_names": ("deg", "clean", "rgb"), "e00_input": "clean",
+                     "teacher_ir_input": "matched", "fused_role": "convgate"},
+    "fplrouted": {"view_names": ("deg", "rep2", "clean", "rgb"),
+                  "e00_input": "rep2", "teacher_ir_input": "matched",
+                  "fused_role": "best"},
+}

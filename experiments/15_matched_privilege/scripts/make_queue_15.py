@@ -102,6 +102,14 @@ def main() -> int:
         items.append(train(f"train_b26_s{k}", 880 - k, "b26", k, 60, [rb26], est=3.5, student="yolo26s"))
         items.append(ev(f"eval_b26_s{k}", 879.5 - k, f"b26_yolo26s_s{k}_e60",
                         [f"{E}/runs/b26_yolo26s_s{k}_e60/DONE"]))
+    # GPU smokes (2 epochs, fraction 0.05) — run inside the allocation
+    items.append({"id": "smoke15_gpu_fusedLM", "prio": 960, "kind": "train", "est_node_h": 0.3,
+                  "requires": [ra, f"{E}/runs/teachers/e30deg_s0_e40/DONE"],
+                  "done": f"{E}/runs/smoke15_fusedLM/DONE",
+                  "cmd": f'"$PY" {E}/scripts/train_arm.py --arm fusedLM --seed 0 --epochs 2 --fraction 0.05 --name smoke15_fusedLM --exp-dir {E}'})
+    items.append({"id": "smoke15_gpu_b26", "prio": 959, "kind": "train", "est_node_h": 0.3,
+                  "requires": [rb26], "done": f"{E}/runs/smoke15_b26/DONE",
+                  "cmd": f'"$PY" {E}/scripts/train_arm.py --arm b26 --seed 0 --epochs 2 --student yolo26s --fraction 0.05 --name smoke15_b26 --exp-dir {E}'})
     # B arms (gated on decide flags; created so they exist)
     for k in (0, 1):
         items.append(train(f"train_cmpfull_s{k}", 800 - k, "cmpfull", k, 60,

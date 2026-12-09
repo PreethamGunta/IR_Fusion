@@ -142,8 +142,9 @@ def main() -> int:
             arm_id = arm.id
             views = arm.views
             corrupt = arm.corrupt
-            teacher_kind = arm.teacher
-            teacher_ckpt = str(teacher) if teacher else None
+            teacher_kind = "clean_ir" if arm.teacher else None
+            teacher_ckpt = (str(args.teacher_ckpt) if args.teacher_ckpt
+                            else str(dpaths.ref_e00()))
             ref_ckpt = str(dpaths.ref_e00())
             probe_path = str(args.probe_path) if args.probe_path else None
             placebo = arm.placebo
@@ -170,6 +171,16 @@ def main() -> int:
             print(f"BLOCKED: priv trainer not built yet ({exc})", file=sys.stderr)
             return 4
 
+        from privkd.arms import PRIV_CFG
+        _cfg = PRIV_CFG.get(arm.id, {})
+        _fused = args.fused_ckpt
+        if _fused is None and _cfg.get("fused_role") == "e30deg":
+            _fused = str(EXP / "runs" / "teachers" / "e30deg_s0_e40" / "weights" / "best.pt")
+        elif _fused is None and _cfg.get("fused_role") == "e10deg":
+            _fused = str(EXP / "runs" / "teachers" / "e10deg_s0_e40" / "weights" / "best.pt")
+        elif _fused is None and _cfg.get("fused_role") == "e30":
+            _fused = str(REPO / "experiments/12_degraded_ir_distill/refs/e30_v2_100ep/weights/best.pt")
+
         class RunTrainer(PrivKDTrainer):
             arm_id = arm.id
             run_seed = args.seed
@@ -177,10 +188,20 @@ def main() -> int:
             train_families = families
             p_clean = 0.5
             val_protocol = args.val_protocol
-            fused_ckpt = args.fused_ckpt
+            view_names = _cfg.get("view_names", ("deg", "clean"))
+            e00_input = _cfg.get("e00_input", "clean")
+            teacher_ir_input = _cfg.get("teacher_ir_input")
+            proxy_kind = _cfg.get("proxy_kind")
+            fused_ckpt = _fused
             probe_path = str(args.probe_path) if args.probe_path else None
             lambda_scale = args.lambda_scale
-            teacher_ckpt = str(teacher) if teacher else None
+            teacher_kind = "clean_ir" if arm.teacher else None
+            teacher_ckpt = (str(args.teacher_ckpt) if args.teacher_ckpt
+                            else str(dpaths.ref_e00()))
+            lambda_feat = arm.lambda_feat
+            lambda_score = arm.lambda_score
+            lambda_box = arm.lambda_box
+            feat_levels = arm.feat_levels
 
     student = ts.student_ckpt(args.student)
     resume = last.exists()
