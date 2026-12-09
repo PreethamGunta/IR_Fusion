@@ -1,0 +1,48 @@
+import pytest
+
+pytestmark = pytest.mark.a
+
+import torch
+
+from privkd.trainer import PrivKDTrainer
+
+
+def _trainer(input_kind):
+    t = PrivKDTrainer.__new__(PrivKDTrainer)
+    t._named_slices = {"deg": slice(0, 3), "clean": slice(3, 6), "rgb": slice(6, 9)}
+    t.e00_input = "clean"
+    t.teacher_ir_input = input_kind
+    t.fused_ckpt = "fake.pt"
+    t.device = torch.device("cpu")
+    return t
+
+
+def test_omega_identity_matched():
+    img = torch.arange(2 * 9 * 4 * 4, dtype=torch.float32).reshape(2, 9, 4, 4)
+    t = _trainer("matched")
+    batch = {"img": img.clone(), "fold": [0, 0]}
+    out = t.preprocess_batch(batch)
+    assert torch.equal(t._student_img, img[:, 0:3])
+    assert torch.equal(t._teacher_img, img[:, 3:6])
+    assert torch.equal(t._fused_img[:, :3], t._student_img)
+    assert torch.equal(t._fused_img[:, 3:6], img[:, 6:9])
+
+
+def test_omega_identity_clean():
+    img = torch.arange(2 * 9 * 4 * 4, dtype=torch.float32).reshape(2, 9, 4, 4)
+    t = _trainer("clean")
+    t.preprocess_batch({"img": img.clone(), "fold": [0, 0]})
+    assert torch.equal(t._fused_img[:, :3], img[:, 3:6])
+    assert not torch.equal(t._fused_img[:, :3], t._student_img)
+
+
+def test_teacher_frozen():
+    import pytest
+    from pathlib import Path
+    ck = Path(__file__).resolve().parents[3] / "models/pretrained/yolo12n.pt"
+    if not ck.exists():
+        pytest.skip("no yolo12n.pt")
+    from privkd.teachers import SoftLabelTeacher
+    s = SoftLabelTeacher(str(ck), "clean_ir")
+    assert s.t.model.training is False
+    assert all(not p.requires_grad for p in s.t.model.parameters())
