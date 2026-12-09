@@ -78,8 +78,18 @@ class PrivKDTrainer(DegradedKDTrainer):
         return batch
 
     # -- KD modules -------------------------------------------------------
+    def build_optimizer(self, *args, **kwargs):
+        opt = super().build_optimizer(*args, **kwargs)
+        pb = getattr(self, "proxy_bank", None)
+        if pb is not None:
+            opt.add_param_group({"params": list(pb.parameters())})
+        return opt
+
     def _ensure_kd_modules(self, model) -> None:
         super()._ensure_kd_modules(model)
+        if self.proxy_kind and getattr(self, "proxy_bank", None) is None:
+            from .proxy import ProxyBank
+            self.proxy_bank = ProxyBank(self._student_channels, self.proxy_kind).to(self.device)
         if self.fused_ckpt and getattr(self, "fused_teacher", None) is None:
             self.fused_teacher = SoftLabelTeacher(self.fused_ckpt, "fused").to(self.device)
             self.fused_teacher.eval()
@@ -101,4 +111,16 @@ class PrivKDTrainer(DegradedKDTrainer):
             ftot, fitems = self.kd_fused(s_head, t_head, feats, t_feats, fg)
         total = total + ftot
         items = {**items, **fitems}
+        pb = getattr(self, "proxy_bank", None)
+        if pb is not None:
+            deltas = []
+            for m in self.fused_teacher.t.model.modules():
+                if m.__class__.__name__ == "FuseGATLocal":
+                    d = getattr(m, "last_delta", None)
+                    if d is not None:
+                        deltas.append(d.detach().float())
+            if len(deltas) == len(pb.levels):
+                ploss = pb.loss(feats, deltas, fg) * float(self.lambda_proxy)
+                total = total + ploss
+                items["kd_proxy"] = ploss.detach()
         return total, items
