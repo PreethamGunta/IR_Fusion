@@ -12,12 +12,12 @@ E = "experiments/15_matched_privilege"
 GT = "experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json"
 
 
-def train(iid, prio, arm, seed, epochs, requires, est=3.5, extra=""):
-    name = f"{arm}_yolo12s_s{seed}_e{epochs}"
+def train(iid, prio, arm, seed, epochs, requires, est=3.5, extra="", student="yolo12s"):
+    name = f"{arm}_{student}_s{seed}_e{epochs}"
     return {"id": iid, "prio": prio, "kind": "train", "est_node_h": est,
             "requires": requires, "done": f"{E}/runs/{name}/DONE",
             "cmd": f'"$PY" {E}/scripts/train_arm.py --arm {arm} --seed {seed} '
-                   f'--epochs {epochs} --exp-dir {E} {extra}'.strip()}
+                   f'--epochs {epochs} --student {student} --exp-dir {E} {extra}'.strip()}
 
 
 def ev(iid, prio, run, requires, est=0.4):
@@ -66,15 +66,15 @@ def main() -> int:
                   "cmd": f'"$PY" experiments/11_thermal_corruption_bench/scripts/handoff.py '
                          f'--run {E}/runs/teachers/e30deg_s0_e40 --name e30deg_s0_e40 '
                          f'--dest-root /home2/home/preetham_g/thermalchain_handoff/node1'})
-    items.append(train("train_a26_s0", 990, "a26", 0, 60, [rp0], est=3.0))
-    items.append(ev("eval_a26_s0", 989.5, "a26_yolo12s_s0_e60", [f"{E}/runs/a26_yolo12s_s0_e60/DONE"]))
+    items.append(train("train_a26_s0", 990, "a26", 0, 60, [rp0], est=3.0, student="yolo26s"))
+    items.append(ev("eval_a26_s0", 989.5, "a26_yolo26s_s0_e60", [f"{E}/runs/a26_yolo26s_s0_e60/DONE"]))
     items.append({"id": "train_e10deg_s0", "prio": 985, "kind": "train", "est_node_h": 3.8,
                   "requires": [rteach], "done": f"{E}/runs/teachers/e10deg_s0_e40/DONE",
                   "cmd": f'"$PY" {E}/scripts/finetune_teacher.py --base e10 --init '
                          f'experiments/09_graph_fusion/runs/e10_v2_100ep/weights/best.pt '
                          f'--name e10deg_s0_e40 --seed 0 --epochs 40 --deg-ir-only'})
-    items.append(train("train_a26_s1", 980, "a26", 1, 60, [rp0], est=3.4))
-    items.append(ev("eval_a26_s1", 979.5, "a26_yolo12s_s1_e60", [f"{E}/runs/a26_yolo12s_s1_e60/DONE"]))
+    items.append(train("train_a26_s1", 980, "a26", 1, 60, [rp0], est=3.4, student="yolo26s"))
+    items.append(ev("eval_a26_s1", 979.5, "a26_yolo26s_s1_e60", [f"{E}/runs/a26_yolo26s_s1_e60/DONE"]))
     # T0 evals (paired harness)
     for nm, ck, ch in (("e30deg_s0", f"{E}/runs/teachers/e30deg_s0_e40/weights/best.pt", 6),
                        ("e10deg_s0", f"{E}/runs/teachers/e10deg_s0_e40/weights/best.pt", 6),
@@ -99,9 +99,9 @@ def main() -> int:
             items.append(ev(f"eval_{arm}_s{k}", 899.5 - (arm == "fusedLCp") * 10 - k,
                             f"{arm}_yolo12s_s{k}_e60", [f"{E}/runs/{arm}_yolo12s_s{k}_e60/DONE"]))
     for k in (0, 1):
-        items.append(train(f"train_b26_s{k}", 880 - k, "b26", k, 60, [rb26], est=3.5))
-        items.append(ev(f"eval_b26_s{k}", 879.5 - k, f"b26_yolo12s_s{k}_e60",
-                        [f"{E}/runs/b26_yolo12s_s{k}_e60/DONE"]))
+        items.append(train(f"train_b26_s{k}", 880 - k, "b26", k, 60, [rb26], est=3.5, student="yolo26s"))
+        items.append(ev(f"eval_b26_s{k}", 879.5 - k, f"b26_yolo26s_s{k}_e60",
+                        [f"{E}/runs/b26_yolo26s_s{k}_e60/DONE"]))
     # B arms (gated on decide flags; created so they exist)
     for k in (0, 1):
         items.append(train(f"train_cmpfull_s{k}", 800 - k, "cmpfull", k, 60,
