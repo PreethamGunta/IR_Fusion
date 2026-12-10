@@ -73,7 +73,7 @@ def main() -> int:
                   "done": "$HANDOFF/node1/e30deg_s0_e40/SHA256SUMS",
                   "cmd": f'"$PY" experiments/11_thermal_corruption_bench/scripts/handoff.py '
                          f'--run $REPO/{E}/runs/teachers/e30deg_s0_e40 --name e30deg_s0_e40 '
-                         f'--dest-root $HANDOFF'})
+                         f'--dest-root $HANDOFF && (cd $HANDOFF/node1/e30deg_s0_e40 && sha256sum best.pt ref_meta.json > SHA256SUMS)'})
     items.append(train("train_a26_s0", 990, "a26", 0, 60, [rp0], est=3.0, student="yolo26s"))
     items.append(ev("eval_a26_s0", 989.5, "a26_yolo26s_s0_e60", [f"{E}/runs/a26_yolo26s_s0_e60/DONE"]))
     items.append({"id": "train_e10deg_s0", "prio": 985, "kind": "train", "est_node_h": 3.8,

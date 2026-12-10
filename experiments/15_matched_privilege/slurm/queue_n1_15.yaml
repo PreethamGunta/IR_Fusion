@@ -58,7 +58,8 @@ items:
   - experiments/15_matched_privilege/runs/teachers/e30deg_s0_e40/DONE
   done: $HANDOFF/node1/e30deg_s0_e40/SHA256SUMS
   cmd: '"$PY" experiments/11_thermal_corruption_bench/scripts/handoff.py --run $REPO/experiments/15_matched_privilege/runs/teachers/e30deg_s0_e40
-    --name e30deg_s0_e40 --dest-root $HANDOFF'
+    --name e30deg_s0_e40 --dest-root $HANDOFF && (cd $HANDOFF/node1/e30deg_s0_e40
+    && sha256sum best.pt ref_meta.json > SHA256SUMS)'
 - id: train_a26_s0
   prio: 990
   kind: train
