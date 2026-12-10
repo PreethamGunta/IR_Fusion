@@ -58,7 +58,7 @@ items:
   - experiments/15_matched_privilege/runs/teachers/e30deg_s0_e40/DONE
   done: $HANDOFF/node1/e30deg_s0_e40/SHA256SUMS
   cmd: '"$PY" experiments/11_thermal_corruption_bench/scripts/handoff.py --run $REPO/experiments/15_matched_privilege/runs/teachers/e30deg_s0_e40
-    --name e30deg_s0_e40 --dest-root /home2/home/preetham_g/thermalchain_handoff/node1'
+    --name e30deg_s0_e40 --dest-root $HANDOFF'
 - id: train_a26_s0
   prio: 990
   kind: train
