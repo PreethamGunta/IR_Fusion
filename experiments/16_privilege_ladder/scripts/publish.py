@@ -24,7 +24,7 @@ def main() -> int:
         n += 1
     for m in sorted((EXP16 / "runs").glob("*/ref_meta.json")):
         d = dest / "ref_meta" / m.parent.name
-        d.mkdir(exist_ok=True)
+        d.mkdir(parents=True, exist_ok=True)
         shutil.copy2(m, d / "ref_meta.json")
         n += 1
     for p in dest.rglob("*"):
