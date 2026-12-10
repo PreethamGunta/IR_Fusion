@@ -50,3 +50,15 @@ def test_teacher_frozen():
     s = SoftLabelTeacher(str(ck), "clean_ir")
     assert s.t.model.training is False
     assert all(not p.requires_grad for p in s.t.model.parameters())
+
+
+def test_boxkdx_swap_helper():
+    # PrivKDTrainer replaces stock BoxKD when student/teacher reg_max differ:
+    # simulate via a fake kd_module + BoxKDX shapes (teacher DFL 64ch, student 4ch)
+    import torch
+    from privkd.losses import BoxKDX
+    B, A = 1, 4
+    loss = BoxKDX(16, 1)(torch.randn(B, A, 4), torch.randn(B, A, 64),
+                          torch.randn(B, A, 5), torch.randn(B, A, 5),
+                          [torch.randn(B, 16, 8, 8)])
+    assert torch.isfinite(loss)

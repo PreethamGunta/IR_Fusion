@@ -90,6 +90,16 @@ class PrivKDTrainer(DegradedKDTrainer):
 
     def _ensure_kd_modules(self, model) -> None:
         super()._ensure_kd_modules(model)
+        # YOLO26 student (reg_max=1) vs YOLO12 teacher (DFL reg_max=16): the stock
+        # BoxKD crashes on shape mismatch (smoke15_gpu_b26, 10 Dec). Swap in BoxKDX.
+        try:
+            s_reg = int(model.model[-1].reg_max)
+            t_reg = int(self.teacher.model.model[-1].reg_max) if self.teacher is not None else s_reg
+            if self.kd_module is not None and s_reg != t_reg:
+                from .losses import BoxKDX
+                self.kd_module.box = BoxKDX(t_reg, s_reg)
+        except Exception:
+            pass
         if self.proxy_kind and getattr(self, "proxy_bank", None) is None:
             from .proxy import ProxyBank
             self.proxy_bank = ProxyBank(self._student_channels, self.proxy_kind).to(self.device)
