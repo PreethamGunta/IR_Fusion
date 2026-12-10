@@ -8,6 +8,8 @@ import json
 import os
 import sys
 import time
+
+import numpy as np
 from pathlib import Path
 
 EXP = Path(__file__).resolve().parents[1]
