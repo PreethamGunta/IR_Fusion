@@ -48,3 +48,15 @@ def test_resume(tmp_path):
     assert r2.returncode == 0, (r2.stdout + r2.stderr)[-2000:]
     assert (run / "DONE").exists()
     assert "inconsistent resume" not in (r2.stdout + r2.stderr)
+
+
+def test_kd_medians_guard(tmp_path):
+    import sys as _sys
+    _sys.path.insert(0, str(EXP / "scripts"))
+    import train_arm
+    assert train_arm._kd_medians(tmp_path) == {}
+    (tmp_path / "kd_log.csv").write_text("kd_over_det,kd_feat\n")
+    assert train_arm._kd_medians(tmp_path) == {}
+    (tmp_path / "kd_log.csv").write_text("kd_over_det,kd_feat\n0.1,0.2\n0.3,0.4\n")
+    m = train_arm._kd_medians(tmp_path)
+    assert abs(m["kd_over_det"] - 0.2) < 1e-9 and abs(m["kd_feat"] - 0.3) < 1e-9

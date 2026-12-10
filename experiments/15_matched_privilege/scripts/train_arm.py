@@ -45,6 +45,24 @@ def _dup(exp_dir: Path, name: str, sig: tuple):
     return None
 
 
+def _kd_medians(run: Path) -> dict:
+    """Median kd_over_det + per-part medians from kd_log.csv ({} if absent/empty)."""
+    import csv as _csv
+    _kdp = run / "kd_log.csv"
+    if not _kdp.exists():
+        return {}
+    try:
+        rows = list(_csv.DictReader(_kdp.open()))
+    except Exception:
+        return {}
+    out = {}
+    for _col in ("kd_over_det", "kd_feat", "kd_score", "kd_box", "kd_fscore", "kd_fbox", "kd_proxy", "kd_total"):
+        _vals = [float(r[_col]) for r in rows if r.get(_col)]
+        if _vals:
+            out[_col] = float(np.median(_vals))
+    return out
+
+
 def _deploy_check(run: Path) -> dict:
     from ultralytics import YOLO
     import torch
@@ -233,15 +251,7 @@ def main() -> int:
         rows = list(csv.DictReader(csvp.open()))
         if rows:
             best_val = max(float(x["metrics/mAP50-95(B)"]) for x in rows)
-    _kd_med = {}
-    _kdp = run / "kd_log.csv"
-    if _kdp.exists():
-        import csv as _csv
-        _rows = list(_csv.DictReader(_kdp.open()))
-        for _col in ("kd_over_det", "kd_feat", "kd_score", "kd_box", "kd_fscore", "kd_fbox", "kd_proxy", "kd_total"):
-            _vals = [float(r[_col]) for r in _rows if r.get(_col)]
-            if _vals:
-                _kd_med[_col] = float(np.median(_vals))
+    _kd_med = _kd_medians(run)
     meta = {"name": name, "kd_over_det_median": _kd_med.get("kd_over_det"), "kd_part_medians": _kd_med, "arm": arm.as_dict(), "seed": args.seed,
             "student": args.student, "epochs": args.epochs, "batch": args.batch,
             "imgsz": args.imgsz, "optimizer": "MuSGD", "lr0": 0.01, "lrf": lrf,
@@ -253,6 +263,10 @@ def main() -> int:
             "best_val_mAP50_95": best_val, "wall_h": round(wall / 3600, 3),
             "finished_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     (run / "ref_meta.json").write_text(json.dumps(meta, indent=1) + "\n")
+    if (arm.teacher is not None or args.fused_ckpt) and not _kd_med.get("kd_over_det"):
+        print(f"[train_arm] BLOCKED: KD arm finished without kd_log.csv/kd_over_det "
+              f"({run}/kd_log.csv) - refusing DONE (possible silent no-KD run)", file=sys.stderr)
+        return 4
     dc = _deploy_check(run)
     if not dc["stock"]:
         print(f"[train_arm] DEPLOY CHECK FAILED: {dc}", file=sys.stderr)
