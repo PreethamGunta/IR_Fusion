@@ -373,3 +373,45 @@ items:
   - $HANDOFF/node1/exp15_decide/best_y12_arm.json
   done: experiments/16_privilege_ladder/runs/seed2best/DONE
   cmd: '"$PY" experiments/15_matched_privilege/scripts/train_seed2.py --exp-dir experiments/16_privilege_ladder'
+- id: train_b_rerun_s0
+  prio: 1002
+  kind: train
+  est_node_h: 3.0
+  requires: []
+  done: experiments/16_privilege_ladder/runs/b_rerun_yolo12s_s0_e60/DONE
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/train_arm.py --arm b --seed
+    0 --epochs 60 --exp-dir experiments/16_privilege_ladder --name b_rerun_yolo12s_s0_e60'
+- id: eval_b_rerun_s0
+  prio: 1001.5
+  kind: eval
+  est_node_h: 0.4
+  requires:
+  - experiments/16_privilege_ladder/runs/b_rerun_yolo12s_s0_e60/DONE
+  done: experiments/16_privilege_ladder/results/eval/b_rerun_yolo12s_s0_e60_val_sev135.json
+  cmd: '"$PY" experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py --weights
+    experiments/16_privilege_ladder/runs/b_rerun_yolo12s_s0_e60/weights/best.pt --split
+    val --protocol sev135 --dataset-root "$DV_ROOT" --gt experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+    --out experiments/16_privilege_ladder/results/eval/b_rerun_yolo12s_s0_e60_val_sev135.json
+    --preds-dir experiments/16_privilege_ladder/results/preds/b_rerun_yolo12s_s0_e60/val
+    --workers 16'
+- id: train_b_rerun_s1
+  prio: 1001
+  kind: train
+  est_node_h: 3.0
+  requires: []
+  done: experiments/16_privilege_ladder/runs/b_rerun_yolo12s_s1_e60/DONE
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/train_arm.py --arm b --seed
+    1 --epochs 60 --exp-dir experiments/16_privilege_ladder --name b_rerun_yolo12s_s1_e60'
+- id: eval_b_rerun_s1
+  prio: 1000.5
+  kind: eval
+  est_node_h: 0.4
+  requires:
+  - experiments/16_privilege_ladder/runs/b_rerun_yolo12s_s1_e60/DONE
+  done: experiments/16_privilege_ladder/results/eval/b_rerun_yolo12s_s1_e60_val_sev135.json
+  cmd: '"$PY" experiments/11_thermal_corruption_bench/src/tbench/eval_corrupt.py --weights
+    experiments/16_privilege_ladder/runs/b_rerun_yolo12s_s1_e60/weights/best.pt --split
+    val --protocol sev135 --dataset-root "$DV_ROOT" --gt experiments/09_graph_fusion/results/gt/dv_v2_ir_val.json
+    --out experiments/16_privilege_ladder/results/eval/b_rerun_yolo12s_s1_e60_val_sev135.json
+    --preds-dir experiments/16_privilege_ladder/results/preds/b_rerun_yolo12s_s1_e60/val
+    --workers 16'
