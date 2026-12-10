@@ -16,12 +16,13 @@ import torch
 
 from dirkd import tcorrupt_shim as tc
 
-EXP09 = Path(__file__).resolve().parents[4] / "experiments" / "09_graph_fusion"
+REPO = Path(__file__).resolve().parents[5]
+EXP09 = REPO / "experiments" / "09_graph_fusion"
 GT_PATH = EXP09 / "results/gt/dv_v2_ir_val.json"
 
 
 def dv_root() -> Path:
-    envp = Path(__file__).resolve().parents[4] / "experiments/12_degraded_ir_distill/logs/node.env"
+    envp = REPO / "experiments/12_degraded_ir_distill/logs/node.env"
     if "DV_ROOT" in os.environ:
         return Path(os.environ["DV_ROOT"])
     if envp.exists():
