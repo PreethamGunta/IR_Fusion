@@ -1,0 +1,97 @@
+{
+ "name": "brerun_yolo12s_s2_e60",
+ "arm": {
+  "id": "brerun",
+  "views": "cc",
+  "corrupt": true,
+  "teacher": "clean_ir",
+  "teacher_role": "e00",
+  "lambda_feat": 1.0,
+  "lambda_score": 0.5,
+  "lambda_box": 0.5,
+  "probe": false,
+  "rho_mode": "bayes",
+  "placebo": false,
+  "decomposed": false,
+  "feat_levels": null,
+  "feat_decay": false,
+  "lambda_pres": 0.25,
+  "lambda_comp": 0.5,
+  "seeds": [
+   2
+  ],
+  "screen_epochs": 60,
+  "full_epochs": 60,
+  "notes": "exp-12 arm b exactly, seed 2 (R0 drift)"
+ },
+ "seed": 2,
+ "student": "yolo12s",
+ "epochs": 60,
+ "batch": 16,
+ "imgsz": 640,
+ "optimizer": "MuSGD",
+ "lr0": 0.01,
+ "lrf": 0.4182474226804124,
+ "close_mosaic": 10,
+ "val_protocol": "mixed_seen_val",
+ "families": [
+  "S1_lowcontrast",
+  "O1_defocus",
+  "O3_biasfield",
+  "D1_netd",
+  "D2_stripes",
+  "P1_agc",
+  "T1_jpeg"
+ ],
+ "params_sha": "1886c5881471ce1901aecd34ec14bd2730209dca2974b8378c644c03f273508e",
+ "tcorrupt": {
+  "source": "tcorrupt/real",
+  "api_version": "1.0",
+  "api_frozen": true,
+  "params_sha": "1886c5881471ce1901aecd34ec14bd2730209dca2974b8378c644c03f273508e",
+  "split_sha": "d888392d89419eff09b95630fcd39ef747387c64fcea1794df89dc795e0d6619",
+  "is_stub": false,
+  "seen": [
+   "S1_lowcontrast",
+   "O1_defocus",
+   "O3_biasfield",
+   "D1_netd",
+   "D2_stripes",
+   "P1_agc",
+   "T1_jpeg"
+  ],
+  "heldout": [
+   "S2_crossover",
+   "A1_fog",
+   "G1_altitude",
+   "O2_inertia",
+   "D3_pixelfpn",
+   "D4_defects",
+   "P2_hotsource",
+   "T2_h264"
+  ]
+ },
+ "git_sha": "e75619f470c43ef6d8970696b4ca420aefb8bc6d",
+ "trainer": "dirkd",
+ "fused_ckpt": null,
+ "signature": [
+  "brerun",
+  "yolo12s",
+  2,
+  60,
+  10,
+  [
+   "S1_lowcontrast",
+   "O1_defocus",
+   "O3_biasfield",
+   "D1_netd",
+   "D2_stripes",
+   "P1_agc",
+   "T1_jpeg"
+  ],
+  "a5645f73fc95b67a94268e00bf7680f3541dcdb60ef9ff46ea371bb29f493850"
+ ],
+ "best_val_mAP50_95": null,
+ "wall_h": 2.641,
+ "finished_utc": "2026-12-10T00:14:32Z"
+}
