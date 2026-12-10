@@ -125,7 +125,7 @@ def main() -> int:
         ap_io = _ap(sub_gt, dets)
         hp = out.with_name("equiv_harness.json")
         r = subprocess.run([sys.executable, str(REPO / "experiments/11_thermal_corruption_bench/src/tbench/eval_paired_corrupt.py"),
-                            "--out", str(hp), "--models", f"{name}={path}:{ch}",
+                            "--out", str(hp), "--models", f"{name}eq300={path}:{ch}",
                             "--ir-protocol", "clean", "--rgb-modes", "clean",
                             "--limit", "300", "--device", args.device],
                            capture_output=True, text=True)
