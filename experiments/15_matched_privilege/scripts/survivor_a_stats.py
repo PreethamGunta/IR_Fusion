@@ -66,7 +66,11 @@ def load_eval(path: Path):
     d = json.loads(path.read_text())
     ap = {("clean", 0): _ap_of(d["clean"])}
     for k, v in (d.get("per_condition") or {}).items():
-        ap[_parse_cond(k)] = _ap_of(v)
+        if isinstance(v, dict) and v and all(isinstance(x, dict) for x in v.values()):
+            for sev_s, entry in v.items():  # nested {op: {sev: {AP}}}
+                ap[(k, int(sev_s))] = _ap_of(entry)
+        else:
+            ap[_parse_cond(k)] = _ap_of(v)
     return ap
 
 
