@@ -356,7 +356,8 @@ items:
   requires:
   - experiments/15_matched_privilege/logs/ready_b
   - experiments/15_matched_privilege/results/decide/RM_alive.flag
-  - experiments/15_matched_privilege/results/probe/delta_rgb_e30deg.pt
+  - experiments/15_matched_privilege/logs/gate_b_lite_done
+  - experiments/15_matched_privilege/runs/smoke_cmpfull/DONE
   done: experiments/15_matched_privilege/runs/cmpfull_yolo12s_s0_e60/DONE
   cmd: '"$PY" experiments/15_matched_privilege/scripts/train_arm.py --arm cmpfull
     --seed 0 --epochs 60 --student yolo12s --exp-dir experiments/15_matched_privilege'
@@ -403,7 +404,8 @@ items:
   requires:
   - experiments/15_matched_privilege/logs/ready_b
   - experiments/15_matched_privilege/results/decide/RM_alive.flag
-  - experiments/15_matched_privilege/results/probe/delta_rgb_e30deg.pt
+  - experiments/15_matched_privilege/logs/gate_b_lite_done
+  - experiments/15_matched_privilege/runs/smoke_cmpfull/DONE
   done: experiments/15_matched_privilege/runs/cmpfull_yolo12s_s1_e60/DONE
   cmd: '"$PY" experiments/15_matched_privilege/scripts/train_arm.py --arm cmpfull
     --seed 1 --epochs 60 --student yolo12s --exp-dir experiments/15_matched_privilege'
@@ -474,6 +476,7 @@ items:
   requires:
   - experiments/15_matched_privilege/logs/ready_b
   - experiments/15_matched_privilege/results/decide/RM_alive.flag
+  - experiments/15_matched_privilege/logs/gate_b_lite_done
   done: experiments/15_matched_privilege/runs/convproxy_yolo12s_s0_e60/DONE
   cmd: '"$PY" experiments/15_matched_privilege/scripts/train_arm.py --arm convproxy
     --seed 0 --epochs 60 --student yolo12s --exp-dir experiments/15_matched_privilege'
@@ -502,7 +505,7 @@ items:
     e30 --init experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt --name
     e30deg_s1_e40 --seed 1 --epochs 40 --deg-ir-only'
 - id: train_fusedLM_s2
-  prio: 785
+  prio: 805
   kind: train
   est_node_h: 3.9
   requires:
@@ -524,7 +527,7 @@ items:
     --preds-dir experiments/15_matched_privilege/results/preds/fusedLM_yolo12s_s2_e60/val
     --workers 16'
 - id: train_fusedLCp_s2
-  prio: 785
+  prio: 804
   kind: train
   est_node_h: 3.9
   requires:
@@ -743,4 +746,13 @@ items:
   done: experiments/15_matched_privilege/logs/survivor_stats2_done
   cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_verdict.py && touch
     experiments/15_matched_privilege/logs/survivor_stats2_done'
+  optional: true
+- id: sv_a_diag300
+  prio: 992.7
+  kind: cpu
+  est_node_h: 0.05
+  requires:
+  - experiments/15_matched_privilege/results/survivor/verdict.json
+  done: experiments/15_matched_privilege/results/survivor/A/diag300.json
+  cmd: '"$PY" experiments/15_matched_privilege/scripts/sv_diag300.py'
   optional: true

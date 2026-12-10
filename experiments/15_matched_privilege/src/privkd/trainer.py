@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
+import numpy as np
 import torch
 
 from dirkd import tcorrupt_shim as tc
@@ -122,7 +123,29 @@ class PrivKDTrainer(DegradedKDTrainer):
                     if d is not None:
                         deltas.append(d.detach().float())
             if len(deltas) == len(pb.levels):
-                ploss = pb.loss(feats, deltas, fg) * float(self.lambda_proxy)
+                rho = None
+                try:
+                    import torch as _t
+                    from pathlib import Path as _P
+                    if self.probe_path and _P(self.probe_path).exists():
+                        _bank = _t.load(str(self.probe_path), map_location="cpu", weights_only=False).get("bank", {})
+                        rho = []
+                        for lv in pb.levels:
+                            e = _bank.get(f"P{lv + 3}", {})
+                            if "rho_W" in e:
+                                xv = feats[lv].float().mean(dim=(0, 2, 3)).detach().cpu().numpy()
+                                lv_pred = float(xv @ e["rho_W"] + e["rho_b"])
+                                r = float(np.clip(np.exp(-(lv_pred - e.get("rho_median_logvar", lv_pred))), 0.0, 1.0))
+                                rho.append(_t.full_like(fg[lv].float(), r))
+                            else:
+                                rho.append(None)
+                        if all(r is not None for r in rho):
+                            pass
+                        else:
+                            rho = None
+                except Exception:
+                    rho = None
+                ploss = pb.loss(feats, deltas, fg, rho=rho) * float(self.lambda_proxy)
                 total = total + ploss
                 items["kd_proxy"] = ploss.detach()
         return total, items

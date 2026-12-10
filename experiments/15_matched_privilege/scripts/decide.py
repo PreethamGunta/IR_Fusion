@@ -203,6 +203,12 @@ def run(stage: str) -> dict:
         flag(f"branch_{br2}.flag")
         (DEC / "branch.json").write_text(json.dumps({"branch": br2}, indent=1) + "\n")
 
+    if stage == "final":  # mirror every written flag to *_final (P2 §7 / item 4)
+        for f in list(DEC.glob("*.flag")):
+            if not f.name.endswith("_final.flag"):
+                (DEC / f"{f.stem}_final.flag").write_text(f.read_text())
+        if (DEC / "branch.json").exists():
+            (DEC / "branch_final.json").write_text((DEC / "branch.json").read_text())
     DEC.mkdir(parents=True, exist_ok=True)
     (DEC / f"verdict_{stage}.json").write_text(json.dumps(out, indent=1, default=str) + "\n")
     (DEC / f"verdict_{stage}.md").write_text(

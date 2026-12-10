@@ -105,3 +105,11 @@ items:
     done: "experiments/15_matched_privilege/logs/survivor_stats2_done"
     cmd: '"$PY" experiments/15_matched_privilege/scripts/survivor_verdict.py && touch experiments/15_matched_privilege/logs/survivor_stats2_done'
     optional: true
+  - id: sv_a_diag300
+    prio: 992.7
+    kind: cpu
+    est_node_h: 0.05
+    requires: ["experiments/15_matched_privilege/results/survivor/verdict.json"]
+    done: "experiments/15_matched_privilege/results/survivor/A/diag300.json"
+    cmd: '"$PY" experiments/15_matched_privilege/scripts/sv_diag300.py'
+    optional: true

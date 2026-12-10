@@ -81,3 +81,12 @@ def test_optional_item_is_pickable(tmp_path):
     r = pq_runner.Runner(_args(tmp_path, q))
     assert r.status_of(r.load()[0]) == "ready"
     assert r.pick(r.load())["id"] == "sv_x"
+
+
+def test_any_require(tmp_path):
+    it = _item("any1", 5, tmp_path / "done", requires=["any:%s|%s" % (tmp_path / "nope", tmp_path / "also_nope")])
+    q = _q(tmp_path, [it])
+    r = pq_runner.Runner(_args(tmp_path, q))
+    assert r.status_of(r.load()[0]) == "blocked"
+    (tmp_path / "also_nope").write_text("x")
+    assert r.status_of(r.load()[0]) == "ready"

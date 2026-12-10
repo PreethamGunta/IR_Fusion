@@ -127,8 +127,7 @@ def main() -> int:
     # B arms (gated on decide flags; created so they exist)
     for k in (0, 1):
         items.append(train(f"train_cmpfull_s{k}", 800 - k, "cmpfull", k, 60,
-                           [rb, f"{E}/results/decide/RM_alive.flag",
-                            f"{E}/results/probe/delta_rgb_e30deg.pt"], est=3.6))
+                           [rb, f"{E}/results/decide/RM_alive.flag", f"{E}/logs/gate_b_lite_done", f"{E}/runs/smoke_cmpfull/DONE"], est=3.6))
         items.append(ev(f"eval_cmpfull_s{k}", 799.5 - k, f"cmpfull_yolo12s_s{k}_e60",
                         [f"{E}/runs/cmpfull_yolo12s_s{k}_e60/DONE"]))
         items.append(train(f"train_fusedLMe10_s{k}", 800 - k, "fusedLMe10", k, 60,
@@ -148,7 +147,7 @@ def main() -> int:
                          f"experiments/09_graph_fusion/runs/e30_v2_100ep/weights/best.pt "
                          f"--name convgatelite_s0_e40 --seed 0 --epochs 40 --convgate-lite"})
     items.append(train("train_convproxy_s0", 790, "convproxy", 0, 60,
-                       [rb, f"{E}/results/decide/RM_alive.flag"], est=3.6))
+                       [rb, f"{E}/results/decide/RM_alive.flag", f"{E}/logs/gate_b_lite_done"], est=3.6))
     items.append(ev("eval_convproxy_s0", 789.5, "convproxy_yolo12s_s0_e60",
                     [f"{E}/runs/convproxy_yolo12s_s0_e60/DONE"]))
     items.append({"id": "train_e30deg_s1", "prio": 790, "kind": "train", "est_node_h": 3.8,
@@ -159,7 +158,7 @@ def main() -> int:
                          f'--name e30deg_s1_e40 --seed 1 --epochs 40 --deg-ir-only'})
     for arm in ("fusedLM", "fusedLCp"):
         for k in (2,):
-            items.append(train(f"train_{arm}_s{k}", 785, arm, k, 60, [ra], est=3.9))
+            items.append(train(f"train_{arm}_s{k}", 805 if arm == "fusedLM" else 804, arm, k, 60, [ra], est=3.9))
             items.append(ev(f"eval_{arm}_s{k}", 784.5, f"{arm}_yolo12s_s{k}_e60",
                             [f"{E}/runs/{arm}_yolo12s_s{k}_e60/DONE"]))
     items += _extra_items()

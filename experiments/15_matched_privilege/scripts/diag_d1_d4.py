@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+
+import numpy as np
 import sys
 from pathlib import Path
 
@@ -30,7 +32,18 @@ def _paired(name, ckpt, ch, rgb_modes="clean", extra=""):
                         capture_output=True, text=True)
     if r2.returncode != 0:
         return {"name": name, "error": (r2.stdout + r2.stderr)[-500:]}
-    return {"name": name, "summary": json.loads(summ.read_text())}
+    summ = json.loads(summ.read_text())
+    try:
+        cells = json.loads(out.read_text())["models"][name]["cells"]
+        by_mode = {}
+        for mode_ in ("clean", "missing"):
+            vals = [v["AP"] for k, v in cells.items() if k.endswith(f"__{mode_}")
+                    and "S2_crossover" not in k]
+            by_mode[mode_] = round(100 * float(np.mean(vals)), 2) if vals else None
+        summ = {**summ, "by_rgb_mode_T": by_mode}
+    except Exception:
+        pass
+    return {"name": name, "summary": summ}
 
 
 def _d2(limit: int) -> dict:
@@ -49,6 +62,7 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=200)
     ap.add_argument("--synthetic", type=int, default=0)
     ap.add_argument("--skip-evals", action="store_true")
+    ap.add_argument("--only-d4", action="store_true")
     args = ap.parse_args()
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -56,6 +70,23 @@ def main() -> int:
         rec = {"id": "diag_d1_d4", "synthetic": True, "D1": {}, "D2": {}, "D4": {}, "D5": {}}
         out.write_text(json.dumps(rec, indent=1) + "\n")
         print(f"SYNTHETIC diag -> {out}")
+        return 0
+    if getattr(args, "only_d4", False):
+        rec4 = {"id": "diag_d4_v2"}
+        for nm, ck in (("e30", str(E09 / "runs/e30_v2_100ep/weights/best.pt")),
+                       ("e10", str(E09 / "runs/e10_v2_100ep/weights/best.pt"))):
+            miss = EXP / "results/paired" / f"diag_{nm}_miss_val_sev135.json"
+            if miss.exists():
+                cells = json.loads(miss.read_text())["models"][f"diag_{nm}_miss"]["cells"]
+                per = {}
+                for mode_ in ("clean", "missing"):
+                    vals = [v["AP"] for k, v in cells.items() if k.endswith(f"__{mode_}") and "S2_crossover" not in k]
+                    per[mode_] = round(100 * float(np.mean(vals)), 2) if vals else None
+                rec4[nm] = {"by_rgb_mode_T": per, "source": str(miss)}
+            else:
+                rec4[nm] = _paired(f"diag_{nm}_miss", ck, 6, rgb_modes="clean,missing")
+        out.write_text(json.dumps(rec4, indent=1, default=str) + "\n")
+        print(json.dumps(rec4))
         return 0
     rec = {"id": "diag_d1_d4", "D1": {}, "D2": _d2(args.limit), "D4": {}, "D5": {}}
     if not args.skip_evals:

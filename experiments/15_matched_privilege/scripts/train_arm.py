@@ -233,7 +233,16 @@ def main() -> int:
         rows = list(csv.DictReader(csvp.open()))
         if rows:
             best_val = max(float(x["metrics/mAP50-95(B)"]) for x in rows)
-    meta = {"name": name, "arm": arm.as_dict(), "seed": args.seed,
+    _kd_med = {}
+    _kdp = run / "kd_log.csv"
+    if _kdp.exists():
+        import csv as _csv
+        _rows = list(_csv.DictReader(_kdp.open()))
+        for _col in ("kd_over_det", "kd_feat", "kd_score", "kd_box", "kd_fscore", "kd_fbox", "kd_proxy", "kd_total"):
+            _vals = [float(r[_col]) for r in _rows if r.get(_col)]
+            if _vals:
+                _kd_med[_col] = float(np.median(_vals))
+    meta = {"name": name, "kd_over_det_median": _kd_med.get("kd_over_det"), "kd_part_medians": _kd_med, "arm": arm.as_dict(), "seed": args.seed,
             "student": args.student, "epochs": args.epochs, "batch": args.batch,
             "imgsz": args.imgsz, "optimizer": "MuSGD", "lr0": 0.01, "lrf": lrf,
             "close_mosaic": args.close_mosaic, "val_protocol": args.val_protocol,

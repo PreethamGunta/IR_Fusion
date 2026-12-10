@@ -128,7 +128,13 @@ def main() -> int:
             pred[te], _, _, _ = _fit_predict(Xa[tr], Ya[tr], Xa[te])
         r2[f"P{lv + 3}"] = _r2(Ya, pred)
         _, W, mx, my = _fit_predict(Xa, Ya, Xa)
-        bank[f"P{lv + 3}"] = {"W": W, "b": my - mx @ W, "in_dim": int(Xa.shape[1])}
+        # heteroscedastic rho head: per-image log mean-squared-residual ridge on X
+        resid = Ya - ((Xa - mx) @ W + my)
+        logvar_t = np.log(np.mean(resid ** 2, axis=1) + 1e-9).reshape(-1, 1)
+        _, Wr, mxr, myr = _fit_predict(Xa, logvar_t, Xa)
+        bank[f"P{lv + 3}"] = {"W": W, "b": my - mx @ W, "in_dim": int(Xa.shape[1]),
+                              "rho_W": Wr.reshape(-1), "rho_b": float((myr - mxr @ Wr).reshape(-1)[0]),
+                              "rho_median_logvar": float(np.median(logvar_t))}
     probe = EXP / "results/probe/delta_rgb_e30deg.pt"
     probe.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"bank": bank, "meta": {"teacher": teacher, "n": len(X), "r2": r2}}, probe)
@@ -136,6 +142,10 @@ def main() -> int:
            "r2": {k: (float(v) if np.isfinite(v) else None) for k, v in r2.items()},
            "probe_bank": str(probe)}
     out.write_text(json.dumps(rec, indent=1) + "\n")
+    if args.limit >= 1000:  # full run only: cmpfull/convproxy gate on this marker
+        mk = EXP / "logs/gate_b_lite_done"
+        mk.parent.mkdir(parents=True, exist_ok=True)
+        mk.write_text(str(probe) + "\n")
     print(json.dumps(rec))
     return 0
 

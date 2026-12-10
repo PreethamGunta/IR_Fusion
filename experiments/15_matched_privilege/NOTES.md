@@ -57,3 +57,6 @@
 - [x] L6 jobs 1R+2PD (11044/11045/11046); wd1 watchdog restarted 9 Dec (had died).
 - [x] L7 node 2: N2-1 done via relaunch 9 Dec 21:35Z (11049) after lock-dir fix (a3eb6e2); brerun_s2 training.
 - [x] L8 markers ready_{p0,teacher,diag,a,b26,b,survivor} present on node 1 (real tests); node-2 markers via queue items.
+
+- 2026-12-10: B3 seed-2 raised to prio 805/804 (fusedLM_s2/fusedLCp_s2) per P2 §7 so 3-seed final can land before 12 Dec decision; approved by person.
+- 2026-12-10: R2_dead.flag moved to results/decide/superseded/ (approved by person); see CORRECTION_2026-12-11.md.

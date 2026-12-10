@@ -109,6 +109,10 @@ class Runner:
         if (self.state / "failed" / f"{i}.rc").exists():
             return "failed"
         for r in it.get("requires") or []:
+            if str(r).startswith("any:"):
+                if not any(self.path(a).exists() for a in str(r)[4:].split("|")):
+                    return "blocked"
+                continue
             if not self.path(r).exists():
                 return "blocked"
         return "ready"

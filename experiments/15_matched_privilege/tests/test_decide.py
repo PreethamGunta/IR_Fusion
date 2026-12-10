@@ -104,3 +104,15 @@ def test_rebaseline_drift_uses_rerun(tmp_path):
     import decide as dm
     out = dm.run("auto")
     assert "drift confirmed" in out["verdict"].get("REBASELINE_RESOLUTION", "")
+
+
+def test_final_writes_final_flags(tmp_path):
+    _setup(tmp_path)
+    _arm(tmp_path, "fusedLM", {0: 52.0, 1: 52.2})
+    _arm(tmp_path, "fusedLCp", {0: 51.0, 1: 51.1})
+    _arm(tmp_path, "fusedLclean", {0: 51.2, 1: 51.3})
+    import decide as dm
+    dm.run("final")
+    assert (dm.DEC / "RM_alive.flag").exists()
+    assert (dm.DEC / "RM_alive_final.flag").exists()
+    assert (dm.DEC / "branch.json").exists()

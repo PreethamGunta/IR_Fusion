@@ -1,45 +1,47 @@
 # exp 15 STATUS
 
 <!-- QUEUE:START -->
-updated 2026-12-10T07:06:51Z · current `-`
+updated 2026-12-10T19:15:04Z · current `-`
 | prio | id | kind | status | est_node_h | done |
 |---:|---|---|---|---:|---|
 | 1000 | t15_ready_p0 | cpu | done | 0.1 | `experiments/15_matched_privilege/logs/ready_p0` |
 | 999 | t15_ready_teacher | cpu | done | 0.1 | `experiments/15_matched_privilege/logs/ready_teacher` |
 | 995 | train_e30deg_s0 | train | done | 3.8 | `experiments/15_matched_privilege/runs/teachers/e30deg_s0_e40/DONE` |
-| 994 | handoff_e30deg_s0 | cpu | quarantined | 0.05 | `$HANDOFF/node1/e30deg_s0_e40/SHA256SUMS` |
-| 993.9 | sv_prereg | cpu | disabled | 0.01 | `experiments/15_matched_privilege/logs/survivor_prereg_done` |
-| 993.8 | sv_a0 | eval | disabled | 0.1 | `experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s0_o2o_val_clean.json` |
-| 993.8 | sv_b0 | eval | disabled | 0.1 | `experiments/15_matched_privilege/results/survivor/B/equiv.json` |
-| 993.7 | sv_a1 | eval | disabled | 0.8 | `experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s0_o2o_val_sev135.json` |
-| 993.6 | sv_b1 | eval | disabled | 0.8 | `experiments/15_matched_privilege/results/survivor/B/e30_rev.json` |
-| 993.5 | sv_b2 | eval | disabled | 0.4 | `experiments/15_matched_privilege/results/survivor/B/e10_plain.json` |
-| 993.4 | sv_a2 | eval | disabled | 1.5 | `experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s2_o2o_val_sev135.json` |
-| 993.3 | sv_b3 | eval | disabled | 0.4 | `experiments/15_matched_privilege/results/survivor/B/e30_temp4.json` |
-| 993.2 | sv_b5 | eval | disabled | 0.6 | `experiments/15_matched_privilege/results/survivor/B/e00_eqpower.json` |
-| 993.1 | sv_b4 | eval | disabled | 0.4 | `experiments/15_matched_privilege/results/survivor/B/e30s1_swap.json` |
-| 993.0 | sv_b6 | eval | disabled | 0.4 | `experiments/15_matched_privilege/results/survivor/B/e30deg_swap.json` |
-| 992.9 | sv_stats | cpu | disabled | 0.05 | `experiments/15_matched_privilege/results/survivor/verdict.json` |
-| 992.8 | sv_stats2 | cpu | disabled | 0.05 | `experiments/15_matched_privilege/logs/survivor_stats2_done` |
+| 994 | handoff_e30deg_s0 | cpu | done | 0.05 | `$HANDOFF/node1/e30deg_s0_e40/SHA256SUMS` |
+| 993.9 | sv_prereg | cpu | done | 0.01 | `experiments/15_matched_privilege/logs/survivor_prereg_done` |
+| 993.8 | sv_a0 | eval | done | 0.1 | `experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s0_o2o_val_clean.json` |
+| 993.8 | sv_b0 | eval | quarantined | 0.1 | `experiments/15_matched_privilege/results/survivor/B/equiv.json` |
+| 993.7 | sv_a1 | eval | done | 0.8 | `experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s0_o2o_val_sev135.json` |
+| 993.6 | sv_b1 | eval | blocked | 0.8 | `experiments/15_matched_privilege/results/survivor/B/e30_rev.json` |
+| 993.5 | sv_b2 | eval | blocked | 0.4 | `experiments/15_matched_privilege/results/survivor/B/e10_plain.json` |
+| 993.4 | sv_a2 | eval | ready | 1.5 | `experiments/15_matched_privilege/results/survivor/A/yolo26s_ir_s2_o2o_val_sev135.json` |
+| 993.3 | sv_b3 | eval | blocked | 0.4 | `experiments/15_matched_privilege/results/survivor/B/e30_temp4.json` |
+| 993.2 | sv_b5 | eval | blocked | 0.6 | `experiments/15_matched_privilege/results/survivor/B/e00_eqpower.json` |
+| 993.1 | sv_b4 | eval | blocked | 0.4 | `experiments/15_matched_privilege/results/survivor/B/e30s1_swap.json` |
+| 993.0 | sv_b6 | eval | ready | 0.4 | `experiments/15_matched_privilege/results/survivor/B/e30deg_swap.json` |
+| 992.9 | sv_stats | cpu | blocked | 0.05 | `experiments/15_matched_privilege/results/survivor/verdict.json` |
+| 992.8 | sv_stats2 | cpu | blocked | 0.05 | `experiments/15_matched_privilege/logs/survivor_stats2_done` |
 | 990 | train_a26_s0 | train | done | 3.0 | `experiments/15_matched_privilege/runs/a26_yolo26s_s0_e60/DONE` |
 | 989.5 | eval_a26_s0 | eval | done | 0.4 | `experiments/15_matched_privilege/results/eval/a26_yolo26s_s0_e60_val_sev135.json` |
 | 985 | train_e10deg_s0 | train | done | 3.8 | `experiments/15_matched_privilege/runs/teachers/e10deg_s0_e40/DONE` |
-| 980 | train_a26_s1 | train | quarantined | 3.4 | `experiments/15_matched_privilege/runs/a26_yolo26s_s1_e60/DONE` |
-| 979.5 | eval_a26_s1 | eval | blocked | 0.4 | `experiments/15_matched_privilege/results/eval/a26_yolo26s_s1_e60_val_sev135.json` |
+| 980 | train_a26_s1 | train | done | 3.4 | `experiments/15_matched_privilege/runs/a26_yolo26s_s1_e60/DONE` |
+| 979.5 | eval_a26_s1 | eval | done | 0.4 | `experiments/15_matched_privilege/results/eval/a26_yolo26s_s1_e60_val_sev135.json` |
 | 975 | eval_T0_e30deg_s0 | eval | done | 0.5 | `experiments/15_matched_privilege/results/paired/e30deg_s0_val_sev135.json` |
 | 975 | eval_T0_e10deg_s0 | eval | done | 0.5 | `experiments/15_matched_privilege/results/paired/e10deg_s0_val_sev135.json` |
 | 975 | eval_T0_e30 | eval | done | 0.5 | `experiments/15_matched_privilege/results/paired/e30_val_sev135.json` |
 | 975 | eval_T0_e10 | eval | done | 0.5 | `experiments/15_matched_privilege/results/paired/e10_val_sev135.json` |
 | 975 | eval_T0_e00 | eval | done | 0.5 | `experiments/15_matched_privilege/results/paired/e00_val_sev135.json` |
-| 970 | diag_d1_d4 | eval | ready | 1.5 | `experiments/15_matched_privilege/results/diag_d1_d4.json` |
-| 965 | gate_b_lite | eval | ready | 1.0 | `experiments/15_matched_privilege/results/gate_b_lite.json` |
-| 960 | smoke15_gpu_fusedLM | train | ready | 0.3 | `experiments/15_matched_privilege/runs/smoke15_fusedLM/DONE` |
-| 959 | smoke15_gpu_b26 | train | ready | 0.3 | `experiments/15_matched_privilege/runs/smoke15_b26/DONE` |
+| 975 | eval_T0_a_s0 | eval | blocked | 0.5 | `experiments/15_matched_privilege/results/paired/a_s0_val_sev135.json` |
+| 975 | eval_T0_a_s1 | eval | blocked | 0.5 | `experiments/15_matched_privilege/results/paired/a_s1_val_sev135.json` |
+| 970 | diag_d1_d4 | eval | done | 1.5 | `experiments/15_matched_privilege/results/diag_d1_d4.json` |
+| 965 | gate_b_lite | eval | done | 1.0 | `experiments/15_matched_privilege/results/gate_b_lite.json` |
+| 960 | smoke15_gpu_fusedLM | train | done | 0.3 | `experiments/15_matched_privilege/runs/smoke15_fusedLM/DONE` |
+| 959 | smoke15_gpu_b26 | train | quarantined | 0.3 | `experiments/15_matched_privilege/runs/smoke15_b26/DONE` |
 | 950 | t15_ready_a | cpu | done | 0.1 | `experiments/15_matched_privilege/logs/ready_a` |
 | 940 | t15_ready_b26 | cpu | done | 0.1 | `experiments/15_matched_privilege/logs/ready_b26` |
 | 930 | t15_ready_b | cpu | done | 0.1 | `experiments/15_matched_privilege/logs/ready_b` |
-| 900 | train_fusedLM_s0 | train | ready | 3.5 | `experiments/15_matched_privilege/runs/fusedLM_yolo12s_s0_e60/DONE` |
-| 899.5 | eval_fusedLM_s0 | eval | blocked | 0.4 | `experiments/15_matched_privilege/results/eval/fusedLM_yolo12s_s0_e60_val_sev135.json` |
+| 900 | train_fusedLM_s0 | train | done | 3.5 | `experiments/15_matched_privilege/runs/fusedLM_yolo12s_s0_e60/DONE` |
+| 899.5 | eval_fusedLM_s0 | eval | done | 0.4 | `experiments/15_matched_privilege/results/eval/fusedLM_yolo12s_s0_e60_val_sev135.json` |
 | 899 | train_fusedLM_s1 | train | ready | 3.5 | `experiments/15_matched_privilege/runs/fusedLM_yolo12s_s1_e60/DONE` |
 | 898.5 | eval_fusedLM_s1 | eval | blocked | 0.4 | `experiments/15_matched_privilege/results/eval/fusedLM_yolo12s_s1_e60_val_sev135.json` |
 | 890 | train_fusedLCp_s0 | train | ready | 3.5 | `experiments/15_matched_privilege/runs/fusedLCp_yolo12s_s0_e60/DONE` |
