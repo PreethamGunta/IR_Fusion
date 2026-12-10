@@ -72,7 +72,7 @@ def main() -> int:
                   "requires": [f"{E}/runs/teachers/e30deg_s0_e40/DONE"],
                   "done": "$HANDOFF/node1/e30deg_s0_e40/SHA256SUMS",
                   "cmd": f'"$PY" experiments/11_thermal_corruption_bench/scripts/handoff.py '
-                         f'--run {E}/runs/teachers/e30deg_s0_e40 --name e30deg_s0_e40 '
+                         f'--run $REPO/{E}/runs/teachers/e30deg_s0_e40 --name e30deg_s0_e40 '
                          f'--dest-root /home2/home/preetham_g/thermalchain_handoff/node1'})
     items.append(train("train_a26_s0", 990, "a26", 0, 60, [rp0], est=3.0, student="yolo26s"))
     items.append(ev("eval_a26_s0", 989.5, "a26_yolo26s_s0_e60", [f"{E}/runs/a26_yolo26s_s0_e60/DONE"]))
@@ -92,6 +92,12 @@ def main() -> int:
         items.append({"id": f"eval_T0_{nm}", "prio": 975, "kind": "eval", "est_node_h": 0.5,
                       "requires": [ck], "done": f"{E}/results/paired/{nm}_val_sev135.json",
                       "cmd": f'bash {E}/scripts/eval_teacher.sh {nm} {ck} {ch}'})
+    for _nm in ("a_s0", "a_s1"):
+        _run = f"{_nm.replace('_', '_')}"
+        _ck = f"$HANDOFF/node2/exp12_refs/{'a_yolo12s_s0_e60' if _nm=='a_s0' else 'a_yolo12s_s1_e60'}/weights/best.pt"
+        items.append({"id": f"eval_T0_{_nm}", "prio": 975, "kind": "eval", "est_node_h": 0.5,
+                      "requires": [_ck], "done": f"{E}/results/paired/{_nm}_val_sev135.json",
+                      "cmd": f'bash {E}/scripts/eval_teacher.sh {_nm} {_ck} 3'})
     items.append({"id": "diag_d1_d4", "prio": 970, "kind": "eval", "est_node_h": 1.5,
                   "requires": [rteach], "done": f"{E}/results/diag_d1_d4.json",
                   "cmd": f'"$PY" {E}/scripts/diag_d1_d4.py --out {E}/results/diag_d1_d4.json'})

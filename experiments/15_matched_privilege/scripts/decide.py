@@ -24,7 +24,11 @@ SD0 = 0.11
 def H(run: str):
     p = E / "results" / "eval" / f"{run}_val_sev135.json"
     if not p.exists():
-        return None
+        hits = sorted(E.glob(f"results/remote_n2/**/{run}_val_sev135.json"))
+        if hits:
+            p = hits[0]
+        else:
+            return None
     d = json.loads(p.read_text())
     v = d.get("mPC_heldout_primary_excl_S2")
     return None if v is None else 100.0 * float(v)
@@ -35,6 +39,9 @@ def T(name: str):
     if not p.exists():
         return None
     d = json.loads(p.read_text())
+    if "models" in d:  # paired_metrics nests per-model tables
+        m = d["models"].get(name) or next(iter(d["models"].values()), {})
+        d = m
     for k in ("mPC_heldout_primary_excl_S2", "mPC_heldout"):
         if k in d:
             return 100.0 * float(d[k])

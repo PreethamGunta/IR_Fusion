@@ -57,7 +57,7 @@ items:
   requires:
   - experiments/15_matched_privilege/runs/teachers/e30deg_s0_e40/DONE
   done: $HANDOFF/node1/e30deg_s0_e40/SHA256SUMS
-  cmd: '"$PY" experiments/11_thermal_corruption_bench/scripts/handoff.py --run experiments/15_matched_privilege/runs/teachers/e30deg_s0_e40
+  cmd: '"$PY" experiments/11_thermal_corruption_bench/scripts/handoff.py --run $REPO/experiments/15_matched_privilege/runs/teachers/e30deg_s0_e40
     --name e30deg_s0_e40 --dest-root /home2/home/preetham_g/thermalchain_handoff/node1'
 - id: train_a26_s0
   prio: 990
@@ -157,6 +157,24 @@ items:
   - experiments/09_graph_fusion/runs/e00_ir/weights/best.pt
   done: experiments/15_matched_privilege/results/paired/e00_val_sev135.json
   cmd: bash experiments/15_matched_privilege/scripts/eval_teacher.sh e00 experiments/09_graph_fusion/runs/e00_ir/weights/best.pt
+    3
+- id: eval_T0_a_s0
+  prio: 975
+  kind: eval
+  est_node_h: 0.5
+  requires:
+  - $HANDOFF/node2/exp12_refs/a_yolo12s_s0_e60/weights/best.pt
+  done: experiments/15_matched_privilege/results/paired/a_s0_val_sev135.json
+  cmd: bash experiments/15_matched_privilege/scripts/eval_teacher.sh a_s0 $HANDOFF/node2/exp12_refs/a_yolo12s_s0_e60/weights/best.pt
+    3
+- id: eval_T0_a_s1
+  prio: 975
+  kind: eval
+  est_node_h: 0.5
+  requires:
+  - $HANDOFF/node2/exp12_refs/a_yolo12s_s1_e60/weights/best.pt
+  done: experiments/15_matched_privilege/results/paired/a_s1_val_sev135.json
+  cmd: bash experiments/15_matched_privilege/scripts/eval_teacher.sh a_s1 $HANDOFF/node2/exp12_refs/a_yolo12s_s1_e60/weights/best.pt
     3
 - id: diag_d1_d4
   prio: 970
