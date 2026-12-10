@@ -29,3 +29,4 @@ misplaced dir `runs/detect/.../brerun_yolo12s_s2_e60/` contains kd_log.csv
 λ=(1.0,0.5,0.5)` with projectors built. args.yaml == b_s0 recipe except
 seed=2. **brerun is a valid b run**; R0_fail stands as computed; no INVALID
 marking, no seed-2 requeue. (kd_log was simply not copied during salvage.)
+- kd_over_det median (1347 rows, computed on node 2): 0.0899 — matches b-family (~0.09).
