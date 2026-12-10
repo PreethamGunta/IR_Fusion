@@ -1,0 +1,24 @@
+salloc: Pending job allocation 11068
+salloc: job 11068 queued and waiting for resources
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

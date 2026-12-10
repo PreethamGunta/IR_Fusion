@@ -1,0 +1,98 @@
+{
+ "name": "fplhalf_yolo12s_s1_e60",
+ "arm": {
+  "id": "fplhalf",
+  "views": "c",
+  "corrupt": true,
+  "teacher": "clean_ir",
+  "teacher_role": "e00",
+  "lambda_feat": 1.0,
+  "lambda_score": 0.5,
+  "lambda_box": 0.5,
+  "probe": false,
+  "rho_mode": "bayes",
+  "placebo": false,
+  "decomposed": false,
+  "feat_levels": null,
+  "feat_decay": false,
+  "lambda_pres": 0.25,
+  "lambda_comp": 0.5,
+  "seeds": [
+   0,
+   1
+  ],
+  "screen_epochs": 60,
+  "full_epochs": 60,
+  "notes": "FPL-half: E00 sees the same omega at severity//2"
+ },
+ "seed": 1,
+ "student": "yolo12s",
+ "epochs": 60,
+ "batch": 16,
+ "imgsz": 640,
+ "optimizer": "MuSGD",
+ "lr0": 0.01,
+ "lrf": 0.4182474226804124,
+ "close_mosaic": 10,
+ "val_protocol": "mixed_seen_val",
+ "families": [
+  "S1_lowcontrast",
+  "O1_defocus",
+  "O3_biasfield",
+  "D1_netd",
+  "D2_stripes",
+  "P1_agc",
+  "T1_jpeg"
+ ],
+ "params_sha": "1886c5881471ce1901aecd34ec14bd2730209dca2974b8378c644c03f273508e",
+ "tcorrupt": {
+  "source": "tcorrupt/real",
+  "api_version": "1.0",
+  "api_frozen": true,
+  "params_sha": "1886c5881471ce1901aecd34ec14bd2730209dca2974b8378c644c03f273508e",
+  "split_sha": "d888392d89419eff09b95630fcd39ef747387c64fcea1794df89dc795e0d6619",
+  "is_stub": false,
+  "seen": [
+   "S1_lowcontrast",
+   "O1_defocus",
+   "O3_biasfield",
+   "D1_netd",
+   "D2_stripes",
+   "P1_agc",
+   "T1_jpeg"
+  ],
+  "heldout": [
+   "S2_crossover",
+   "A1_fog",
+   "G1_altitude",
+   "O2_inertia",
+   "D3_pixelfpn",
+   "D4_defects",
+   "P2_hotsource",
+   "T2_h264"
+  ]
+ },
+ "git_sha": "5065d3d9cbcf43366fe363956355cac6d0aba4dc",
+ "trainer": "priv",
+ "fused_ckpt": null,
+ "signature": [
+  "fplhalf",
+  "yolo12s",
+  1,
+  60,
+  10,
+  [
+   "S1_lowcontrast",
+   "O1_defocus",
+   "O3_biasfield",
+   "D1_netd",
+   "D2_stripes",
+   "P1_agc",
+   "T1_jpeg"
+  ],
+  "a5645f73fc95b67a94268e00bf7680f3541dcdb60ef9ff46ea371bb29f493850"
+ ],
+ "best_val_mAP50_95": 0.62949,
+ "wall_h": 2.642,
+ "finished_utc": "2026-12-10T17:17:13Z"
+}

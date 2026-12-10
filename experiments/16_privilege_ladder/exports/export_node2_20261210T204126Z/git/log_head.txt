@@ -1,0 +1,21 @@
+ea427a7e7c837ea22658824587bfb1ec5158151a
+ea427a7 15: survivor_a_stats handles nested per_condition {op:{sev:{AP}}}
+00f1cc2 15: survivor paired_io GT/dv_root paths (parents[5]=repo, was doubled experiments/)
+5065d3d 16: export node2 state 20261210T093250Z for analysis
+21c203b 16: publish.py mkdir parents (hook crashed before ref_meta copy)
+45079b4 15: handoff item also writes SHA256SUMS (done path)
+90c50a4 15: handoff dest-root parent + SHA256SUMS in item cmd; STATUS survivor projection for alloc 11045
+599743c 15: decide reads nested paired summaries + remote evals; handoff abs path; T0 a_s0/a_s1 items
+6badcba 15: status typo fix
+d8c09eb 15: status 2026-12-09 (launch checklist ticked, daily status)
+491821a 15: pq_runner optional items are pickable (were mislabeled disabled)
+e75619f 15: fix finetune fuse self-ref + absolute exp-dir (weights were under runs/detect)
+a3eb6e2 15/16: queued_alloc creates lock dir before flock test (false 'lock held' on fresh checkout)
+7897374 16: export node2 state 20261209T213217Z for analysis
+1bd6aeb 16: export_node2.sh — package node-2 state and push for analysis
+ed10714 15: survivor A/B eval-only tests (P5 tier-0, prio 993)
+2b5a2ed 15: finish §10.3 tests (FPL corr>0.9, b-repro 1e-6, resume, stock-after-smoke all arms, KD-scale)
+38a5023 15: apply P1 v2 patch (dates+1, D3 removed, D5 kept, survivor slot 993, YAML tie-break)
+9b0fbf3 15: Phase 4 B-arm code — GraphProxy/ConvProxy, q_target, ConvGate, proxy wiring
+1600985 15: priv arm wiring (PRIV_CFG) + GPU smoke queue items
+d58cc89 15: real §8.5 tests — teacher exact-init, CRN/FPL replay, omega-identity, frozen, decide, launchers

@@ -1,0 +1,24 @@
+salloc: Granted job allocation 11049
+salloc: Waiting for resource configuration
+salloc: Nodes ub are ready for job
+[alloc] re-launching under srun --jobid=11049 --ntasks=1 --cpus-per-task=16 --gr
+es=gpu:1
+CUDA ok NVIDIA RTX 6000 Ada Generation
+[alloc] exp-16 runner in job 11049 ends 2026-12-10T21:35:53
+srun: error: ub: task 0: Exited with exit code 3
+salloc: Relinquishing job allocation 11049
+yash_gupta@ub:~/btp_ir$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
