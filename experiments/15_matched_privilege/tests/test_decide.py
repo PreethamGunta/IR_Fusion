@@ -78,3 +78,29 @@ def test_theta_raised_when_sd0_large(tmp_path):
     _arm(tmp_path, "b", {0: 52.0, 1: 50.0})
     out = decide.run("auto")
     assert out["theta"] > 0.3
+
+
+def test_r2_pending_no_flag_under_2seeds(tmp_path):
+    _setup(tmp_path)
+    _arm(tmp_path, "fusedLM", {0: 52.0})  # single seed only
+    import decide as dm
+    out = dm.run("auto")
+    assert "R2" in out["verdict"] and "PENDING" in out["verdict"]["R2"]
+    assert not (dm.DEC / "R2_dead.flag").exists()
+    assert not (dm.DEC / "R2_alive.flag").exists()
+
+
+def test_rebaseline_anchors_stand(tmp_path):
+    _setup(tmp_path)
+    _arm(tmp_path, "b_rerun", {0: 51.4, 1: 50.7})  # within 0.3 of anchors mean 50.98
+    import decide as dm
+    out = dm.run("auto")
+    assert "anchors stand" in out["verdict"].get("REBASELINE_RESOLUTION", "")
+
+
+def test_rebaseline_drift_uses_rerun(tmp_path):
+    _setup(tmp_path)
+    _arm(tmp_path, "b_rerun", {0: 49.0, 1: 49.2})  # drifted
+    import decide as dm
+    out = dm.run("auto")
+    assert "drift confirmed" in out["verdict"].get("REBASELINE_RESOLUTION", "")

@@ -4,7 +4,7 @@ set -euo pipefail
 REPO="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 cd "$REPO"
 source experiments/12_degraded_ir_distill/logs/node.env
-D="$HANDOFF/node2/exp12_refs"
+D="/home2/home/preetham_g/thermalchain_handoff/node2/exp12_refs"  # shared handoff (node.env HANDOFF is node-local on node 2)
 mkdir -p "$D"
 for run in a_yolo12s_s0_e60 a_yolo12s_s1_e60 b_yolo12s_s0_e60 b_yolo12s_s1_e60; do
   src="experiments/12_degraded_ir_distill/runs/$run/weights/best.pt"
@@ -16,4 +16,5 @@ for run in a_yolo12s_s0_e60 a_yolo12s_s1_e60 b_yolo12s_s0_e60 b_yolo12s_s1_e60; 
 done
 ( cd "$D" && find . -type f ! -name SHA256SUMS -exec sha256sum {} \; > SHA256SUMS )
 chmod -R a+rX "$D"
+mkdir -p "$HANDOFF/node2/exp12_refs" 2>/dev/null && cp "$D/SHA256SUMS" "$HANDOFF/node2/exp12_refs/SHA256SUMS" 2>/dev/null || true
 echo "published exp12 refs -> $D"

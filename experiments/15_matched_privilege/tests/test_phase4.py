@@ -57,3 +57,17 @@ def test_route_feats():
     rho = _t.zeros(1, 1, 4, 4); rho[..., :2] = 1.0
     out = clean * rho + rep2 * (1 - rho)
     assert float(out[0, 0, 0, 0]) == 1.0 and float(out[0, 0, 0, 3]) == 0.0
+
+
+def test_gate_fit_small_cpu(tmp_path):
+    import subprocess, sys, json as _json
+    from pathlib import Path as _P
+    exp = _P(__file__).resolve().parents[1]
+    out = tmp_path / "gate.json"
+    r = subprocess.run([sys.executable, str(exp / "scripts/gate_b_lite.py"),
+                        "--out", str(out), "--limit", "4", "--device", "cpu"],
+                       capture_output=True, text=True, timeout=1200)
+    assert r.returncode == 0, (r.stdout + r.stderr)[-2500:]
+    rec = _json.loads(out.read_text())
+    assert set(rec["r2"]) == {"P3", "P4", "P5"}
+    assert (exp / "results/probe/delta_rgb_e30deg.pt").exists()

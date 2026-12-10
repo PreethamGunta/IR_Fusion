@@ -87,6 +87,15 @@ def run(stage: str) -> dict:
     a = series("a"); b = series("b")
     b = b or dict(ANCHOR_B)
     out = {"stage": stage, "theta": 0.3, "sd0": SD0, "flags": {}, "verdict": {}}
+    # REBASELINE resolution (prereg/REBASELINE_RULE.md): rerun b supersedes anchors iff drift
+    rerun = series("b_rerun")
+    if len(rerun) >= 2:
+        anchor_mean = float(np.mean(list(ANCHOR_B.values())))
+        if abs(float(np.mean(list(rerun.values()))) - anchor_mean) <= 0.3:
+            out["verdict"]["REBASELINE_RESOLUTION"] = "anchors stand; brerun s2 = seed variance"
+        else:
+            b = rerun
+            out["verdict"]["REBASELINE_RESOLUTION"] = "drift confirmed; rules use rerun b"
     if a and b:
         d0, _ = paired(b, a)
         sd0 = sd(d0)
@@ -117,7 +126,13 @@ def run(stage: str) -> dict:
     flM = series("fusedLM"); flCp = series("fusedLCp"); flC = series("fusedLclean")
     be75 = series("b_e75")
 
-    # R2
+    # R2 (PENDING, no flag, until some fused arm has >=2 seeds -- premature-flag fix)
+    if not any(len(series(nm)) >= 2 for nm in ("fusedLclean", "fusedLM", "fusedLCp")):
+        out["verdict"]["R2"] = "PENDING (<2 seeds)"
+        alive = False
+        fused_ready = False
+    else:
+        fused_ready = True
     alive = False
     for nm, x in (("fusedLclean", flC), ("fusedLM", flM), ("fusedLCp", flCp)):
         if not x:
@@ -126,12 +141,14 @@ def run(stage: str) -> dict:
         if ok and be75:
             if mean(paired(x, be75)[0]) >= 0.2:
                 alive = True
-    if flM or flCp or flC:
+    if fused_ready:
         out["flags"]["R2_alive" if alive else "R2_dead"] = {"alive": alive}
         flag("R2_alive.flag" if alive else "R2_dead.flag")
 
-    # R-M
-    if flM and flCp:
+    # R-M (PENDING until fusedLM/fusedLCp have >=2 paired seeds)
+    if flM and flCp and len(paired(flM, flCp)[0]) < 2:
+        out["verdict"]["RM"] = "PENDING (<2 paired seeds)"
+    if flM and flCp and len(paired(flM, flCp)[0]) >= 2:
         ok, md, _ = pass_(flM, flCp, th)
         mdC = mean(paired(flM, flC)[0]) if flC else float("nan")
         if ok and np.isfinite(mdC) and mdC >= 0.2:
